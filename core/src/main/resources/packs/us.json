@@ -1,0 +1,61 @@
+{
+  "country": "US",
+  "version": "2026.12.1",
+  "name": {
+    "en": "United States",
+    "id": "Amerika Serikat"
+  },
+  "defaults": {
+    "weekStart": "sunday",
+    "clock": "12h",
+    "weekend": [
+      "sat",
+      "sun"
+    ],
+    "dateOrder": "mdy"
+  },
+  "modules": [
+    {
+      "id": "public_holidays",
+      "default": true,
+      "name": {
+        "en": "Federal holidays",
+        "id": "Libur federal"
+      },
+      "description": {
+        "en": "With observed dates when a holiday falls on a weekend"
+      }
+    },
+    {
+      "id": "observances",
+      "default": true,
+      "name": {
+        "en": "Observances",
+        "id": "Hari peringatan"
+      },
+      "description": {
+        "en": "Tax Day, Mother's Day, Halloween and more (not days off)"
+      }
+    },
+    {
+      "id": "long_weekend_finder",
+      "default": true,
+      "name": {
+        "en": "Long weekend finder",
+        "id": "Pencari long weekend"
+      },
+      "description": {
+        "en": "Three-day weekends and bridge days"
+      }
+    }
+  ],
+  "holidayRules": "us_federal",
+  "verifiedYears": [
+    2026,
+    2027
+  ],
+  "sources": [
+    "5 U.S.C. 6103",
+    "OPM federal holidays"
+  ]
+}

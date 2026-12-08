@@ -1,0 +1,68 @@
+{
+  "country": "JP",
+  "version": "2026.12.1",
+  "name": {
+    "ja": "日本",
+    "id": "Jepang",
+    "en": "Japan"
+  },
+  "defaults": {
+    "weekStart": "sunday",
+    "clock": "24h",
+    "weekend": [
+      "sat",
+      "sun"
+    ],
+    "dateOrder": "mdy"
+  },
+  "modules": [
+    {
+      "id": "public_holidays",
+      "default": true,
+      "name": {
+        "ja": "国民の祝日",
+        "id": "Hari libur nasional",
+        "en": "National holidays"
+      },
+      "description": {
+        "ja": "振替休日・国民の休日を含む",
+        "en": "Includes substitute holidays"
+      }
+    },
+    {
+      "id": "japanese_era",
+      "default": true,
+      "calendar": "japanese_era",
+      "name": {
+        "ja": "和暦（令和）",
+        "id": "Tahun era (Reiwa)",
+        "en": "Era year (Reiwa)"
+      },
+      "description": {
+        "ja": "令和9年のように表示",
+        "en": "Shows years like Reiwa 9"
+      }
+    },
+    {
+      "id": "long_weekend_finder",
+      "default": true,
+      "name": {
+        "ja": "連休検索",
+        "id": "Pencari long weekend",
+        "en": "Long weekend finder"
+      },
+      "description": {
+        "ja": "ゴールデンウィークなどの連休",
+        "en": "Golden Week and other long breaks"
+      }
+    }
+  ],
+  "holidayRules": "jp_national",
+  "verifiedYears": [
+    2027
+  ],
+  "sources": [
+    "内閣府「国民の祝日」について",
+    "nippon.com 2027年の祝日一覧"
+  ]
+}

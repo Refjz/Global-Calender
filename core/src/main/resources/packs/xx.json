@@ -1,0 +1,19 @@
+{
+  "country": "XX",
+  "version": "2026.12.1",
+  "name": {
+    "en": "Other / generic",
+    "id": "Lainnya / umum"
+  },
+  "defaults": {
+    "weekStart": "monday",
+    "clock": "24h",
+    "weekend": [
+      "sat",
+      "sun"
+    ],
+    "dateOrder": "dmy"
+  },
+  "modules": [],
+  "verifiedYears": []
+}

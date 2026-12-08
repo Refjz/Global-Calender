@@ -1,0 +1,74 @@
+package app.kalenderglobal.data
+
+import app.kalenderglobal.core.calendars.AltCalendar
+import app.kalenderglobal.core.calendars.AltCalendars
+import app.kalenderglobal.core.calendars.AltDateLabel
+import app.kalenderglobal.core.holidays.Holiday
+import app.kalenderglobal.core.holidays.LongWeekend
+import app.kalenderglobal.core.holidays.LongWeekendFinder
+import app.kalenderglobal.core.pack.CulturePack
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+/** Everything date-related the UI needs, for the user's current settings. */
+class CalendarEngine(
+    private val packs: Map<String, CulturePack>,
+    val settings: AppSettings,
+    private val fallback: CulturePack,
+) {
+    private fun pack(c: String) = packs[c] ?: fallback
+    val primary: CulturePack get() = pack(settings.primaryCountry)
+
+    val weekStart: DayOfWeek = when (settings.weekStart) {
+        "monday" -> DayOfWeek.MONDAY
+        "sunday" -> DayOfWeek.SUNDAY
+        "saturday" -> DayOfWeek.SATURDAY
+        else -> primary.defaults.weekStartDay
+    }
+    val weekend: Set<DayOfWeek> = primary.defaults.weekendDays
+    val use24h: Boolean = primary.defaults.clock != "12h"
+    val dayFirst: Boolean = primary.defaults.dateOrder != "mdy"
+
+    private val yearCache = HashMap<Int, Map<LocalDate, List<Holiday>>>()
+
+    fun holidaysOfYear(year: Int): Map<LocalDate, List<Holiday>> = yearCache.getOrPut(year) {
+        settings.countries.flatMap { c -> pack(c).holidaysFor(year, settings.modulesFor(c)) }.groupBy { it.date }
+    }
+
+    fun holidaysOn(date: LocalDate): List<Holiday> = holidaysOfYear(date.year)[date].orEmpty()
+
+    fun isRedDay(date: LocalDate): Boolean =
+        holidaysOn(date).any { it.isDayOff && it.country == settings.primaryCountry } ||
+            (date.dayOfWeek == DayOfWeek.SUNDAY && DayOfWeek.SUNDAY in weekend)
+
+    /** Alternate calendars switched on through modules, across all countries, without duplicates. */
+    val altCalendars: List<AltCalendar> = settings.countries.flatMap { c ->
+        pack(c).modules.filter { settings.isOn(c, it.id) && it.calendar != null }.mapNotNull { it.calendar }
+    }.distinct().mapNotNull { AltCalendars.byId(it, settings.hijriOffset) }
+
+    fun altLabels(date: LocalDate, lang: String): List<AltDateLabel> = altCalendars.mapNotNull { it.label(date, lang) }
+
+    val longWeekendsOn: Boolean = settings.isOn(settings.primaryCountry, "long_weekend_finder")
+    val paydayOn: Boolean = settings.isOn(settings.primaryCountry, "payday_countdown")
+
+    fun longWeekends(year: Int): List<LongWeekend> {
+        val hs = (holidaysOfYear(year).values.flatten() + holidaysOfYear(year + 1).values.flatten())
+            .filter { it.country == settings.primaryCountry }
+        return LongWeekendFinder(weekend).find(hs, LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31))
+    }
+
+    /** Days until the next payday; paydays on a weekend or holiday move to the workday before. */
+    fun daysUntilPayday(today: LocalDate): Int {
+        fun paydayIn(month: LocalDate): LocalDate {
+            var d = month.withDayOfMonth(minOf(settings.paydayDay, month.lengthOfMonth()))
+            while (d.dayOfWeek in weekend || holidaysOn(d).any { it.isDayOff && it.country == settings.primaryCountry }) {
+                d = d.minusDays(1)
+            }
+            return d
+        }
+        var p = paydayIn(today)
+        if (p.isBefore(today)) p = paydayIn(today.plusMonths(1).withDayOfMonth(1))
+        return ChronoUnit.DAYS.between(today, p).toInt()
+    }
+}

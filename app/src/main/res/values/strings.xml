@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kalender Global</string>
+    <string name="widget_name">Today &amp; agenda</string>
+    <string name="widget_description">Today in every calendar you use, the next holiday and upcoming events</string>
+</resources>

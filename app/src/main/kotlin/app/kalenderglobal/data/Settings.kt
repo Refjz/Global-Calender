@@ -1,0 +1,66 @@
+package app.kalenderglobal.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+data class AppSettings(
+    val onboarded: Boolean = false,
+    val primaryCountry: String = "XX",
+    val extraCountries: List<String> = emptyList(),
+    /** Enabled modules as "COUNTRY:module", e.g. "ID:weton". */
+    val modules: Set<String> = emptySet(),
+    val hijriOffset: Int = 0,
+    val paydayDay: Int = 25,
+    /** null = follow the primary Culture Pack. */
+    val weekStart: String? = null,
+    val deviceSync: Boolean = false,
+    /** Device calendar new events go to; null = keep them on this phone only. */
+    val targetCalendarId: Long? = null,
+) {
+    val countries: List<String> get() = (listOf(primaryCountry) + extraCountries).distinct()
+
+    fun modulesFor(country: String): Set<String> =
+        modules.filter { it.startsWith("$country:") }.map { it.substringAfter(':') }.toSet()
+
+    fun isOn(country: String, module: String) = "$country:$module" in modules
+
+    fun toggle(country: String, module: String, on: Boolean) =
+        copy(modules = if (on) modules + "$country:$module" else modules - "$country:$module")
+}
+
+/** Small settings store on SharedPreferences; everything stays on the device. */
+class SettingsStore(context: Context) {
+    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val _state = MutableStateFlow(read())
+    val state: StateFlow<AppSettings> = _state.asStateFlow()
+
+    private fun read() = AppSettings(
+        onboarded = prefs.getBoolean("onboarded", false),
+        primaryCountry = prefs.getString("primary", "XX") ?: "XX",
+        extraCountries = prefs.getString("extras", "").orEmpty().split(',').filter { it.isNotBlank() },
+        modules = prefs.getStringSet("modules", emptySet()).orEmpty().toSet(),
+        hijriOffset = prefs.getInt("hijriOffset", 0),
+        paydayDay = prefs.getInt("paydayDay", 25),
+        weekStart = prefs.getString("weekStart", null),
+        deviceSync = prefs.getBoolean("deviceSync", false),
+        targetCalendarId = prefs.getLong("targetCalendar", -1L).takeIf { it >= 0 },
+    )
+
+    fun update(block: (AppSettings) -> AppSettings) {
+        val s = block(_state.value)
+        prefs.edit()
+            .putBoolean("onboarded", s.onboarded)
+            .putString("primary", s.primaryCountry)
+            .putString("extras", s.extraCountries.joinToString(","))
+            .putStringSet("modules", s.modules)
+            .putInt("hijriOffset", s.hijriOffset)
+            .putInt("paydayDay", s.paydayDay)
+            .putString("weekStart", s.weekStart)
+            .putBoolean("deviceSync", s.deviceSync)
+            .putLong("targetCalendar", s.targetCalendarId ?: -1L)
+            .apply()
+        _state.value = s
+    }
+}

@@ -1,0 +1,511 @@
+{
+  "country": "ID",
+  "version": "2026.12.1",
+  "name": {
+    "id": "Indonesia",
+    "en": "Indonesia"
+  },
+  "defaults": {
+    "weekStart": "monday",
+    "clock": "24h",
+    "weekend": [
+      "sat",
+      "sun"
+    ],
+    "dateOrder": "dmy"
+  },
+  "modules": [
+    {
+      "id": "public_holidays",
+      "default": true,
+      "name": {
+        "id": "Tanggal merah",
+        "en": "Public holidays"
+      },
+      "description": {
+        "id": "Hari libur nasional resmi",
+        "en": "Official national holidays"
+      }
+    },
+    {
+      "id": "collective_leave",
+      "default": true,
+      "name": {
+        "id": "Cuti bersama",
+        "en": "Collective leave"
+      },
+      "description": {
+        "id": "Cuti bersama dari SKB 3 Menteri",
+        "en": "Government collective leave days"
+      }
+    },
+    {
+      "id": "long_weekend_finder",
+      "default": true,
+      "name": {
+        "id": "Pencari long weekend",
+        "en": "Long weekend finder"
+      },
+      "description": {
+        "id": "Cari libur panjang dan hari kejepit",
+        "en": "Find long weekends and bridge days"
+      }
+    },
+    {
+      "id": "payday_countdown",
+      "default": true,
+      "name": {
+        "id": "Countdown gajian",
+        "en": "Payday countdown"
+      },
+      "description": {
+        "id": "Hitung mundur ke tanggal gajian",
+        "en": "Days left until payday"
+      }
+    },
+    {
+      "id": "hijri",
+      "default": false,
+      "name": {
+        "id": "Tanggal Hijriah",
+        "en": "Hijri date"
+      },
+      "description": {
+        "id": "Tampilkan tanggal Hijriah (bisa digeser ±2 hari)",
+        "en": "Show the Hijri date (adjustable ±2 days)"
+      },
+      "calendar": "hijri"
+    },
+    {
+      "id": "weton",
+      "default": false,
+      "name": {
+        "id": "Weton & pasaran",
+        "en": "Javanese weton"
+      },
+      "description": {
+        "id": "Pasaran Jawa (Legi, Pahing, Pon, Wage, Kliwon) dan neptu",
+        "en": "Javanese market day and neptu"
+      },
+      "calendar": "javanese"
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2026-01-01",
+      "name": {
+        "id": "Tahun Baru 2026 Masehi",
+        "en": "New Year's Day"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-01-16",
+      "name": {
+        "id": "Isra Mikraj Nabi Muhammad SAW",
+        "en": "Isra and Mi'raj"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-02-16",
+      "name": {
+        "id": "Cuti Bersama Tahun Baru Imlek",
+        "en": "Collective leave: Chinese New Year"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2026-02-17",
+      "name": {
+        "id": "Tahun Baru Imlek 2577 Kongzili",
+        "en": "Chinese New Year"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-03-18",
+      "name": {
+        "id": "Cuti Bersama Hari Suci Nyepi",
+        "en": "Collective leave: Nyepi"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2026-03-19",
+      "name": {
+        "id": "Hari Suci Nyepi Tahun Baru Saka 1948",
+        "en": "Nyepi (Balinese Day of Silence)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-03-20",
+      "name": {
+        "id": "Cuti Bersama Idulfitri",
+        "en": "Collective leave: Eid al-Fitr"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2026-03-21",
+      "name": {
+        "id": "Idulfitri 1447 H",
+        "en": "Eid al-Fitr"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-03-22",
+      "name": {
+        "id": "Idulfitri 1447 H",
+        "en": "Eid al-Fitr (day 2)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-03-23",
+      "name": {
+        "id": "Cuti Bersama Idulfitri",
+        "en": "Collective leave: Eid al-Fitr"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2026-03-24",
+      "name": {
+        "id": "Cuti Bersama Idulfitri",
+        "en": "Collective leave: Eid al-Fitr"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2026-04-03",
+      "name": {
+        "id": "Wafat Yesus Kristus",
+        "en": "Good Friday"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-04-05",
+      "name": {
+        "id": "Kebangkitan Yesus Kristus (Paskah)",
+        "en": "Easter Sunday"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-05-01",
+      "name": {
+        "id": "Hari Buruh Internasional",
+        "en": "International Labour Day"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-05-14",
+      "name": {
+        "id": "Kenaikan Yesus Kristus",
+        "en": "Ascension of Jesus Christ"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-05-15",
+      "name": {
+        "id": "Cuti Bersama Kenaikan Yesus Kristus",
+        "en": "Collective leave: Ascension"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2026-05-27",
+      "name": {
+        "id": "Iduladha 1447 H",
+        "en": "Eid al-Adha"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-05-28",
+      "name": {
+        "id": "Cuti Bersama Iduladha",
+        "en": "Collective leave: Eid al-Adha"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2026-05-31",
+      "name": {
+        "id": "Hari Raya Waisak 2570 BE",
+        "en": "Vesak Day"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-06-01",
+      "name": {
+        "id": "Hari Lahir Pancasila",
+        "en": "Pancasila Day"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-06-16",
+      "name": {
+        "id": "Tahun Baru Islam 1448 H",
+        "en": "Islamic New Year"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-08-17",
+      "name": {
+        "id": "Hari Proklamasi Kemerdekaan RI",
+        "en": "Independence Day"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-08-25",
+      "name": {
+        "id": "Maulid Nabi Muhammad SAW",
+        "en": "Prophet Muhammad's Birthday"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-12-24",
+      "name": {
+        "id": "Cuti Bersama Kelahiran Yesus Kristus",
+        "en": "Collective leave: Christmas"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2026-12-25",
+      "name": {
+        "id": "Kelahiran Yesus Kristus (Natal)",
+        "en": "Christmas Day"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-01-01",
+      "name": {
+        "id": "Tahun Baru 2027 Masehi",
+        "en": "New Year's Day"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-01-05",
+      "name": {
+        "id": "Isra Mikraj Nabi Muhammad SAW",
+        "en": "Isra and Mi'raj"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-02-05",
+      "name": {
+        "id": "Cuti Bersama Tahun Baru Imlek",
+        "en": "Collective leave: Chinese New Year"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2027-02-06",
+      "name": {
+        "id": "Tahun Baru Imlek 2578 Kongzili",
+        "en": "Chinese New Year"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-03-08",
+      "name": {
+        "id": "Hari Suci Nyepi Tahun Baru Saka 1949",
+        "en": "Nyepi (Balinese Day of Silence)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-03-09",
+      "name": {
+        "id": "Cuti Bersama Idulfitri",
+        "en": "Collective leave: Eid al-Fitr"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2027-03-10",
+      "name": {
+        "id": "Idulfitri 1448 H",
+        "en": "Eid al-Fitr"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-03-11",
+      "name": {
+        "id": "Idulfitri 1448 H",
+        "en": "Eid al-Fitr (day 2)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-03-12",
+      "name": {
+        "id": "Cuti Bersama Idulfitri",
+        "en": "Collective leave: Eid al-Fitr"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2027-03-15",
+      "name": {
+        "id": "Cuti Bersama Idulfitri",
+        "en": "Collective leave: Eid al-Fitr"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2027-03-25",
+      "name": {
+        "id": "Cuti Bersama Wafat Yesus Kristus",
+        "en": "Collective leave: Good Friday"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2027-03-26",
+      "name": {
+        "id": "Wafat Yesus Kristus",
+        "en": "Good Friday"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-03-28",
+      "name": {
+        "id": "Kebangkitan Yesus Kristus (Paskah)",
+        "en": "Easter Sunday"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-01",
+      "name": {
+        "id": "Hari Buruh Internasional",
+        "en": "International Labour Day"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-06",
+      "name": {
+        "id": "Kenaikan Yesus Kristus",
+        "en": "Ascension of Jesus Christ"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-17",
+      "name": {
+        "id": "Iduladha 1448 H",
+        "en": "Eid al-Adha"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-18",
+      "name": {
+        "id": "Cuti Bersama Iduladha",
+        "en": "Collective leave: Eid al-Adha"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2027-05-19",
+      "name": {
+        "id": "Cuti Bersama Waisak",
+        "en": "Collective leave: Vesak"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2027-05-20",
+      "name": {
+        "id": "Hari Raya Waisak 2571 BE",
+        "en": "Vesak Day"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-06-01",
+      "name": {
+        "id": "Hari Lahir Pancasila",
+        "en": "Pancasila Day"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-06-06",
+      "name": {
+        "id": "Tahun Baru Islam 1449 H",
+        "en": "Islamic New Year"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-08-15",
+      "name": {
+        "id": "Maulid Nabi Muhammad SAW",
+        "en": "Prophet Muhammad's Birthday"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-08-17",
+      "name": {
+        "id": "Hari Proklamasi Kemerdekaan RI",
+        "en": "Independence Day"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-12-24",
+      "name": {
+        "id": "Cuti Bersama Kelahiran Yesus Kristus",
+        "en": "Collective leave: Christmas"
+      },
+      "type": "collective_leave"
+    },
+    {
+      "date": "2027-12-25",
+      "name": {
+        "id": "Kelahiran Yesus Kristus (Natal)",
+        "en": "Christmas Day"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-12-26",
+      "name": {
+        "id": "Isra Mikraj Nabi Muhammad SAW",
+        "en": "Isra and Mi'raj"
+      },
+      "type": "public"
+    }
+  ],
+  "verifiedYears": [
+    2026,
+    2027
+  ],
+  "sources": [
+    "SKB 3 Menteri 2026 (libur nasional & cuti bersama 2026)",
+    "SKB 3 Menteri No. 1205/2026, 3/2026, 2/2026 (libur nasional & cuti bersama 2027)"
+  ]
+}
