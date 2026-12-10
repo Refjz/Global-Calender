@@ -13,7 +13,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import android.app.Activity
+import app.kalenderglobal.ads.Ads
 import app.kalenderglobal.core.pack.BundledPacks
+import app.kalenderglobal.ui.shift.ShiftScreen
 import app.kalenderglobal.data.CalendarEngine
 import app.kalenderglobal.ui.longweekend.LongWeekendScreen
 import app.kalenderglobal.ui.month.MonthScreen
@@ -27,8 +30,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as KalenderApp
+        Ads.init(this)
         setContent {
-            KalenderTheme { Root(app) }
+            KalenderTheme { Root(app, this) }
         }
     }
 
@@ -38,10 +42,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { MONTH, SETTINGS, LONG_WEEKENDS }
+private enum class Screen { MONTH, SETTINGS, LONG_WEEKENDS, SHIFT }
 
 @Composable
-private fun Root(app: KalenderApp) {
+private fun Root(app: KalenderApp, activity: Activity) {
     val settings by app.settings.state.collectAsState()
     val packs by app.packs.packs.collectAsState()
     val engine = remember(settings, packs) {
@@ -54,15 +58,22 @@ private fun Root(app: KalenderApp) {
         return
     }
     var screen by rememberSaveable { mutableStateOf(Screen.MONTH) }
-    BackHandler(enabled = screen != Screen.MONTH) { screen = Screen.MONTH }
+    fun backToMonth() {
+        // Leaving a side screen is a natural pause: the only place a full-screen ad may appear.
+        if (screen == Screen.LONG_WEEKENDS || screen == Screen.SHIFT) Ads.maybeShowInterstitial(activity)
+        screen = Screen.MONTH
+    }
+    BackHandler(enabled = screen != Screen.MONTH) { backToMonth() }
     when (screen) {
         Screen.MONTH -> MonthScreen(
             app = app,
             engine = engine,
             onOpenSettings = { screen = Screen.SETTINGS },
             onOpenLongWeekends = { screen = Screen.LONG_WEEKENDS },
+            onOpenShift = { screen = Screen.SHIFT },
         )
-        Screen.SETTINGS -> SettingsScreen(app, engine) { screen = Screen.MONTH }
-        Screen.LONG_WEEKENDS -> LongWeekendScreen(engine) { screen = Screen.MONTH }
+        Screen.SETTINGS -> SettingsScreen(app, engine) { backToMonth() }
+        Screen.LONG_WEEKENDS -> LongWeekendScreen(engine) { backToMonth() }
+        Screen.SHIFT -> ShiftScreen(app, engine) { backToMonth() }
     }
 }

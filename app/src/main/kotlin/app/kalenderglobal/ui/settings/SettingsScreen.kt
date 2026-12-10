@@ -33,7 +33,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import app.kalenderglobal.KalenderApp
+import app.kalenderglobal.ads.Ads
 import app.kalenderglobal.data.CalendarEngine
 import app.kalenderglobal.data.L
 import app.kalenderglobal.ui.flag
@@ -160,10 +162,16 @@ fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit)
                 if (p.verifiedYears.isNotEmpty()) Text(L.verified + ": " + p.verifiedYears.joinToString(), style = MaterialTheme.typography.bodySmall)
                 p.sources.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
             }
+            val activity = LocalContext.current as? android.app.Activity
+            if (activity != null && Ads.privacyOptionsRequired(activity)) {
+                TextButton(onClick = { Ads.showPrivacyOptions(activity) }) {
+                    Text(L.t("Pilihan privasi iklan", "Ad privacy choices"))
+                }
+            }
             Text(
                 L.t(
-                    "Privasi: tanpa GPS, tanpa akun, semua data acara tersimpan di HP ini.",
-                    "Privacy: no GPS, no account, all event data stays on this phone.",
+                    "Privasi: tanpa GPS, tanpa akun, semua data acara tersimpan di HP ini. Iklan dari Google AdMob.",
+                    "Privacy: no GPS, no account, all event data stays on this phone. Ads by Google AdMob.",
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

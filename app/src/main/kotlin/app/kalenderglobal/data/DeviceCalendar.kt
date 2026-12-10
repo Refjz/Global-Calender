@@ -6,6 +6,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
+import app.kalenderglobal.core.recurrence.Recurrence
 import androidx.core.content.ContextCompat
 import java.time.Instant
 import java.time.LocalDate
@@ -115,30 +116,61 @@ class DeviceCalendar(private val context: Context) {
         return out.filter { !it.date.isBefore(from) && !it.date.isAfter(to) }
     }
 
-    fun insert(calendarId: Long, title: String, date: LocalDate, start: LocalTime?, end: LocalTime?): Long? {
+    fun insert(
+        calendarId: Long,
+        title: String,
+        date: LocalDate,
+        start: LocalTime?,
+        end: LocalTime?,
+        recurrence: Recurrence? = null,
+        reminderMinutes: Int? = null,
+    ): Long? {
         if (!hasPermission()) return null
+        val rrule = recurrence?.toRRule()
         val values = ContentValues().apply {
             put(CalendarContract.Events.CALENDAR_ID, calendarId)
             put(CalendarContract.Events.TITLE, title)
+            val durationMs: Long
             if (start == null) {
                 val ms = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+                durationMs = 24L * 3600 * 1000
                 put(CalendarContract.Events.DTSTART, ms)
-                put(CalendarContract.Events.DTEND, ms + 24L * 3600 * 1000)
                 put(CalendarContract.Events.ALL_DAY, 1)
                 put(CalendarContract.Events.EVENT_TIMEZONE, "UTC")
+                if (rrule == null) put(CalendarContract.Events.DTEND, ms + durationMs)
             } else {
                 val zone = ZoneId.systemDefault()
                 val s = date.atTime(start).atZone(zone)
                 var e = date.atTime(end ?: start.plusHours(1)).atZone(zone)
                 if (!e.isAfter(s)) e = e.plusDays(1)
+                durationMs = e.toInstant().toEpochMilli() - s.toInstant().toEpochMilli()
                 put(CalendarContract.Events.DTSTART, s.toInstant().toEpochMilli())
-                put(CalendarContract.Events.DTEND, e.toInstant().toEpochMilli())
                 put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().id)
+                if (rrule == null) put(CalendarContract.Events.DTEND, e.toInstant().toEpochMilli())
+            }
+            if (rrule != null) {
+                // Repeating events use RRULE + DURATION instead of DTEND.
+                put(CalendarContract.Events.RRULE, rrule)
+                put(CalendarContract.Events.DURATION, if (start == null) "P1D" else "PT${durationMs / 60000}M")
+            }
+            if (reminderMinutes != null) put(CalendarContract.Events.HAS_ALARM, 1)
+        }
+        val id = runCatching {
+            context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)?.lastPathSegment?.toLong()
+        }.getOrNull() ?: return null
+        if (reminderMinutes != null) {
+            runCatching {
+                context.contentResolver.insert(
+                    CalendarContract.Reminders.CONTENT_URI,
+                    ContentValues().apply {
+                        put(CalendarContract.Reminders.EVENT_ID, id)
+                        put(CalendarContract.Reminders.MINUTES, reminderMinutes)
+                        put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
+                    },
+                )
             }
         }
-        return runCatching {
-            context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)?.lastPathSegment?.toLong()
-        }.getOrNull()
+        return id
     }
 
     fun delete(eventId: Long): Boolean = runCatching {

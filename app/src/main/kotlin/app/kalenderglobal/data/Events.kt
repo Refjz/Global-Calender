@@ -1,6 +1,7 @@
 package app.kalenderglobal.data
 
 import android.content.Context
+import app.kalenderglobal.core.recurrence.Recurrence
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,7 +21,22 @@ data class LocalEvent(
     val date: String,
     val start: String? = null,
     val end: String? = null,
-)
+    val recurrence: Recurrence? = null,
+    /** Minutes before start (all-day: before 09:00) to notify; null = no reminder. */
+    val reminderMinutes: Int? = null,
+    /** Dates removed from a repeating series ("delete this one only"). */
+    val exceptions: List<String> = emptyList(),
+) {
+    val startDate: LocalDate get() = LocalDate.parse(date)
+
+    /** Dates this event happens on within [from]..[to], recurring or not. */
+    fun occurrences(from: LocalDate, to: LocalDate, hijriOffset: Int = 0): List<LocalDate> {
+        val r = recurrence
+        val dates = if (r == null) listOf(startDate).filter { !it.isBefore(from) && !it.isAfter(to) }
+        else r.occurrences(startDate, from, to, hijriOffset)
+        return if (exceptions.isEmpty()) dates else dates.filter { it.toString() !in exceptions }
+    }
+}
 
 enum class EventSource { LOCAL, DEVICE }
 
@@ -34,16 +50,26 @@ data class UiEvent(
     val source: EventSource,
     val color: Int? = null,
     val calendarName: String? = null,
+    val recurring: Boolean = false,
+    val reminderMinutes: Int? = null,
 )
 
-fun LocalEvent.toUi() = UiEvent(
-    key = "local:$id",
+fun LocalEvent.toUi(on: LocalDate = startDate) = UiEvent(
+    key = "local:$id:$on",
     title = title,
-    date = LocalDate.parse(date),
+    date = on,
     start = start?.let(LocalTime::parse),
     end = end?.let(LocalTime::parse),
     source = EventSource.LOCAL,
+    recurring = recurrence != null,
+    reminderMinutes = reminderMinutes,
 )
+
+/** Local id from a UiEvent key ("local:<id>:<date>"). */
+fun UiEvent.localId(): String? = if (source == EventSource.LOCAL) key.split(':')[1] else null
+
+fun List<LocalEvent>.expand(from: LocalDate, to: LocalDate, hijriOffset: Int): List<UiEvent> =
+    flatMap { e -> e.occurrences(from, to, hijriOffset).map { e.toUi(it) } }
 
 class EventStore(context: Context) {
     private val file = File(context.filesDir, "events.json")
@@ -66,5 +92,13 @@ class EventStore(context: Context) {
 
     fun add(e: LocalEvent) = persist(_events.value + e)
 
+    fun get(id: String): LocalEvent? = _events.value.firstOrNull { it.id == id }
+
+    fun update(e: LocalEvent) = persist(_events.value.map { if (it.id == e.id) e else it })
+
     fun delete(id: String) = persist(_events.value.filterNot { it.id == id })
+
+    /** Removes one date from a repeating series. */
+    fun skipOccurrence(id: String, date: LocalDate) =
+        persist(_events.value.map { if (it.id == id) it.copy(exceptions = it.exceptions + date.toString()) else it })
 }

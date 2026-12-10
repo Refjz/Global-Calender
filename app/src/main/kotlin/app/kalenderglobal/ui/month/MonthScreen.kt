@@ -1,5 +1,12 @@
 package app.kalenderglobal.ui.month
 
+import android.Manifest
+import android.content.ContentUris
+import android.content.Intent
+import android.os.Build
+import android.provider.CalendarContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,7 +38,12 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.filled.Work
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -78,7 +90,13 @@ import app.kalenderglobal.data.EventSource
 import app.kalenderglobal.data.L
 import app.kalenderglobal.data.LocalEvent
 import app.kalenderglobal.data.UiEvent
-import app.kalenderglobal.data.toUi
+import app.kalenderglobal.data.expand
+import app.kalenderglobal.data.localId
+import app.kalenderglobal.ads.Ads
+import app.kalenderglobal.ui.event.EditorResult
+import app.kalenderglobal.ui.event.EventDraft
+import app.kalenderglobal.ui.event.EventEditor
+import app.kalenderglobal.ui.shift.ShiftBadge
 import app.kalenderglobal.ui.flag
 import app.kalenderglobal.ui.formatTime
 import app.kalenderglobal.ui.reportWrongDate
@@ -89,6 +107,7 @@ import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -96,15 +115,17 @@ import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MonthScreen(
     app: KalenderApp,
     engine: CalendarEngine,
     onOpenSettings: () -> Unit,
     onOpenLongWeekends: () -> Unit,
+    onOpenShift: () -> Unit,
 ) {
     val context = LocalContext.current
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val lang = L.lang
     val locale = Locale.getDefault()
     val today = LocalDate.now()
@@ -127,14 +148,14 @@ fun MonthScreen(
             withContext(Dispatchers.IO) { app.deviceCalendar.events(gridStart, gridEnd) }
         } else emptyList()
     }
-    val eventsByDate = remember(localEvents, deviceEvents) {
-        (localEvents.map { it.toUi() } + deviceEvents)
+    val eventsByDate = remember(localEvents, deviceEvents, gridStart, engine.settings.hijriOffset) {
+        (localEvents.expand(gridStart, gridEnd, engine.settings.hijriOffset) + deviceEvents)
             .groupBy { it.date }
             .mapValues { (_, v) -> v.sortedWith(compareBy({ it.start != null }, { it.start })) }
     }
 
     var quickText by rememberSaveable { mutableStateOf("") }
-    var draft by remember { mutableStateOf<ParsedEvent?>(null) }
+    var draft by remember { mutableStateOf<EventDraft?>(null) }
 
     Scaffold(
         topBar = {
@@ -164,6 +185,7 @@ fun MonthScreen(
                     IconButton(onClick = { goTo(YearMonth.from(today)); selectedText = today.toString() }) {
                         Icon(Icons.Default.Today, L.today)
                     }
+                    IconButton(onClick = onOpenShift) { Icon(Icons.Default.Work, L.t("Shift", "Shifts")) }
                     if (engine.longWeekendsOn) {
                         IconButton(onClick = onOpenLongWeekends) { Icon(Icons.Default.BeachAccess, L.longWeekends) }
                     }
@@ -173,20 +195,23 @@ fun MonthScreen(
         },
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
+              Column(Modifier.navigationBarsPadding().imePadding()) {
+                Ads.Banner()
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .imePadding()
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     fun submit() {
-                        if (quickText.isBlank()) return
+                        if (quickText.isBlank()) {
+                            draft = EventDraft("", selected, LocalTime.of(9, 0), LocalTime.of(10, 0))
+                            return
+                        }
                         val parser = NaturalLanguageParser(dayFirst = engine.dayFirst)
                         val now = if (selected == today) LocalDateTime.now() else selected.atTime(8, 0)
                         val p = parser.parse(quickText, now)
-                        draft = p.copy(title = p.title.ifBlank { L.newEvent })
+                        draft = EventDraft(p.title.ifBlank { L.newEvent }, p.date, p.start, p.end, p.recurrence, p.reminderMinutes)
                     }
                     OutlinedTextField(
                         value = quickText,
@@ -200,6 +225,7 @@ fun MonthScreen(
                     )
                     IconButton(onClick = { submit() }) { Icon(Icons.AutoMirrored.Filled.Send, L.save) }
                 }
+              }
             }
         },
     ) { pad ->
@@ -237,6 +263,33 @@ fun MonthScreen(
                     }
                 }
             }
+            engine.settings.shift?.let { rot ->
+                item {
+                    val cur = rot.shiftOn(selected)
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        Text(
+                            "🧑‍🏭 " + (cur?.let { if (it.isOff) it.name else "${it.name} ${it.start}–${it.end}" } ?: "–") +
+                                if (rot.isOverridden(selected)) L.t(" (diubah)", " (changed)") else "",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            rot.types.forEach { t ->
+                                FilterChip(
+                                    selected = cur?.code == t.code,
+                                    onClick = { app.settings.update { it.copy(shift = rot.withOverride(selected, t.code)) } },
+                                    label = { Text(t.name) },
+                                    leadingIcon = { ShiftBadge(t, small = true) },
+                                )
+                            }
+                            if (rot.isOverridden(selected)) {
+                                TextButton(onClick = { app.settings.update { it.copy(shift = rot.withOverride(selected, null)) } }) {
+                                    Text(L.t("Ikuti pola", "Follow pattern"))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             items(engine.holidaysOn(selected), key = { "h:${it.country}:${it.date}:${it.names}" }) { h ->
                 val red = holidayColor()
                 ListItem(
@@ -270,9 +323,24 @@ fun MonthScreen(
             }
             items(dayEvents, key = { it.key }) { e ->
                 EventRow(e, engine.use24h) {
-                    if (e.source == EventSource.LOCAL) {
-                        app.events.delete(e.key.removePrefix("local:"))
-                        AgendaWidget.refreshAll(context)
+                    val id = e.localId()
+                    if (id != null) {
+                        app.events.get(id)?.let { le ->
+                            draft = EventDraft(
+                                le.title, le.startDate,
+                                le.start?.let(LocalTime::parse), le.end?.let(LocalTime::parse),
+                                le.recurrence, le.reminderMinutes, localId = le.id, occurrence = e.date,
+                            )
+                        }
+                    } else {
+                        // Device / Google Calendar event: open it in the calendar app.
+                        e.key.split(':').getOrNull(1)?.toLongOrNull()?.let { evId ->
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, evId)),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -281,27 +349,46 @@ fun MonthScreen(
     }
 
     draft?.let { d ->
-        DraftDialog(
-            draft = d,
+        EventEditor(
+            initial = d,
             engine = engine,
             calendars = remember(engine.settings.deviceSync) {
                 if (engine.settings.deviceSync) app.deviceCalendar.calendars().filter { it.writable } else emptyList()
             },
             onDismiss = { draft = null },
-            onSave = { title, calendarId ->
-                if (calendarId == null) {
-                    app.events.add(
-                        LocalEvent(title = title, date = d.date.toString(), start = d.start?.toString(), end = d.end?.toString()),
-                    )
-                } else {
-                    app.deviceCalendar.insert(calendarId, title, d.date, d.start, d.end)
-                    app.settings.update { it.copy(targetCalendarId = calendarId) }
-                    reload++
+            onResult = { result ->
+                when (result) {
+                    is EditorResult.Save -> {
+                        val x = result.draft
+                        if (result.calendarId == null) {
+                            val existing = x.localId?.let { app.events.get(it) }
+                            val ev = LocalEvent(
+                                id = existing?.id ?: java.util.UUID.randomUUID().toString(),
+                                title = x.title,
+                                date = x.date.toString(),
+                                start = x.start?.toString(),
+                                end = x.end?.toString(),
+                                recurrence = x.recurrence,
+                                reminderMinutes = x.reminderMinutes,
+                                exceptions = existing?.exceptions.orEmpty(),
+                            )
+                            if (existing != null) app.events.update(ev) else app.events.add(ev)
+                            if (x.reminderMinutes != null && Build.VERSION.SDK_INT >= 33) {
+                                notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        } else {
+                            app.deviceCalendar.insert(result.calendarId, x.title, x.date, x.start, x.end, x.recurrence, x.reminderMinutes)
+                            app.settings.update { it.copy(targetCalendarId = result.calendarId) }
+                            reload++
+                        }
+                        quickText = ""
+                        selectedText = x.date.toString()
+                        goTo(YearMonth.from(x.date))
+                    }
+                    EditorResult.DeleteAll -> d.localId?.let(app.events::delete)
+                    is EditorResult.DeleteOne -> d.localId?.let { app.events.skipOccurrence(it, result.date) }
                 }
                 draft = null
-                quickText = ""
-                selectedText = d.date.toString()
-                goTo(YearMonth.from(d.date))
                 AgendaWidget.refreshAll(context)
             },
         )
@@ -389,7 +476,11 @@ private fun MonthGrid(
                                 fontSize = 15.sp,
                             )
                         }
-                        engine.altLabels(d, lang).take(2).forEach { lbl ->
+                        val shift = engine.settings.shift?.takeIf { engine.settings.showShiftInCalendar }?.shiftOn(d)
+                        if (shift != null) {
+                            Box(Modifier.padding(top = 1.dp)) { ShiftBadge(shift, small = true) }
+                        }
+                        engine.altLabels(d, lang).take(if (shift != null) 1 else 2).forEach { lbl ->
                             Text(
                                 lbl.short,
                                 fontSize = 9.sp,
@@ -419,8 +510,9 @@ private fun Dot(c: Color) {
 }
 
 @Composable
-private fun EventRow(e: UiEvent, use24h: Boolean, onDelete: () -> Unit) {
+private fun EventRow(e: UiEvent, use24h: Boolean, onClick: () -> Unit) {
     ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
         leadingContent = {
             Box(
                 Modifier
@@ -436,61 +528,10 @@ private fun EventRow(e: UiEvent, use24h: Boolean, onDelete: () -> Unit) {
             Text(time + (e.calendarName?.let { " · $it" } ?: " · " + L.t("HP ini", "this phone")))
         },
         trailingContent = {
-            if (e.source == EventSource.LOCAL) {
-                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, L.delete) }
+            Row {
+                if (e.reminderMinutes != null) Text("🔔")
+                if (e.recurring) Icon(Icons.Default.Repeat, L.t("Berulang", "Repeats"))
             }
         },
-    )
-}
-
-@Composable
-private fun DraftDialog(
-    draft: ParsedEvent,
-    engine: CalendarEngine,
-    calendars: List<DeviceCalendarInfo>,
-    onDismiss: () -> Unit,
-    onSave: (String, Long?) -> Unit,
-) {
-    var title by remember { mutableStateOf(draft.title) }
-    var target by remember {
-        mutableStateOf(engine.settings.targetCalendarId?.takeIf { id -> calendars.any { it.id == id } })
-    }
-    val locale = Locale.getDefault()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(L.newEvent) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(title, { title = it }, label = { Text(L.eventTitle) }, singleLine = true)
-                Text(
-                    "📅 " + draft.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)),
-                )
-                val start = draft.start
-                Text(
-                    "🕒 " + if (start == null) L.allDay
-                    else formatTime(start, engine.use24h) + (draft.end?.let { " – " + formatTime(it, engine.use24h) } ?: ""),
-                )
-                engine.holidaysOn(draft.date).filter { it.isDayOff }.forEach {
-                    Text("⚠️ " + it.name(L.lang), color = holidayColor(), style = MaterialTheme.typography.bodySmall)
-                }
-                if (calendars.isNotEmpty()) {
-                    Text(L.saveTo, style = MaterialTheme.typography.labelLarge)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { target = null }) {
-                        RadioButton(target == null, { target = null })
-                        Text(L.onThisPhone)
-                    }
-                    calendars.forEach { c ->
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { target = c.id }) {
-                            RadioButton(target == c.id, { target = c.id })
-                            Box(Modifier.size(10.dp).background(Color(c.color), CircleShape).border(0.dp, Color.Transparent, CircleShape))
-                            Spacer(Modifier.width(6.dp))
-                            Text("${c.name}", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSave(title.ifBlank { L.newEvent }, target) }) { Text(L.save) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(L.cancel) } },
     )
 }

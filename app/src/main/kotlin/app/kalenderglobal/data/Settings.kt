@@ -1,6 +1,7 @@
 package app.kalenderglobal.data
 
 import android.content.Context
+import app.kalenderglobal.core.shift.ShiftRotation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +19,10 @@ data class AppSettings(
     val deviceSync: Boolean = false,
     /** Device calendar new events go to; null = keep them on this phone only. */
     val targetCalendarId: Long? = null,
+    /** The user's shift pattern, or null when they don't work shifts. */
+    val shift: ShiftRotation? = null,
+    /** Show the shift code in calendar cells. */
+    val showShiftInCalendar: Boolean = true,
 ) {
     val countries: List<String> get() = (listOf(primaryCountry) + extraCountries).distinct()
 
@@ -46,6 +51,8 @@ class SettingsStore(context: Context) {
         weekStart = prefs.getString("weekStart", null),
         deviceSync = prefs.getBoolean("deviceSync", false),
         targetCalendarId = prefs.getLong("targetCalendar", -1L).takeIf { it >= 0 },
+        shift = prefs.getString("shift", null)?.let { runCatching { ShiftRotation.fromJson(it) }.getOrNull() },
+        showShiftInCalendar = prefs.getBoolean("showShift", true),
     )
 
     fun update(block: (AppSettings) -> AppSettings) {
@@ -60,6 +67,8 @@ class SettingsStore(context: Context) {
             .putString("weekStart", s.weekStart)
             .putBoolean("deviceSync", s.deviceSync)
             .putLong("targetCalendar", s.targetCalendarId ?: -1L)
+            .putString("shift", s.shift?.toJson())
+            .putBoolean("showShift", s.showShiftInCalendar)
             .apply()
         _state.value = s
     }

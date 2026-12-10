@@ -95,3 +95,61 @@ class ParserTest {
         assertEquals(LocalTime.of(9, 15), e.start)
     }
 }
+
+class ParserRecurrenceTest {
+    private val now = LocalDateTime.of(2026, 12, 8, 10, 0) // Tuesday
+    private val id = NaturalLanguageParser(dayFirst = true)
+    private val en = NaturalLanguageParser(dayFirst = false)
+
+    @Test fun tiapSenin() {
+        val e = id.parse("futsal tiap senin jam 8 malam", now)
+        assertEquals("Futsal", e.title)
+        assertEquals(app.kalenderglobal.core.recurrence.Freq.WEEKLY, e.recurrence!!.freq)
+        assertEquals(listOf(1), e.recurrence!!.byDays)
+        assertEquals(LocalDate.of(2026, 12, 14), e.date)
+        assertEquals(LocalTime.of(20, 0), e.start)
+    }
+
+    @Test fun everyTueAndThu() {
+        val e = en.parse("gym every tue and thu 6am", now)
+        assertEquals("Gym", e.title)
+        assertEquals(listOf(2, 4), e.recurrence!!.byDays)
+        assertEquals(LocalDate.of(2026, 12, 8), e.date)
+    }
+
+    @Test fun hariKerjaAndTanggal() {
+        val e = id.parse("standup tiap hari kerja jam 9", now)
+        assertEquals(listOf(1, 2, 3, 4, 5), e.recurrence!!.byDays)
+        assertEquals(LocalTime.of(9, 0), e.start)
+        val g = id.parse("bayar kos tiap tanggal 5", now)
+        assertEquals("Bayar kos", g.title)
+        assertEquals(app.kalenderglobal.core.recurrence.Freq.MONTHLY, g.recurrence!!.freq)
+        assertEquals(LocalDate.of(2027, 1, 5), g.date)
+    }
+
+    @Test fun tiapMingguMeansWeekly() {
+        val e = id.parse("arisan tiap minggu sabtu jam 4 sore", now)
+        assertEquals("Arisan", e.title)
+        assertEquals(app.kalenderglobal.core.recurrence.Freq.WEEKLY, e.recurrence!!.freq)
+        assertEquals(LocalDate.of(2026, 12, 12), e.date)
+        assertEquals(LocalTime.of(16, 0), e.start)
+    }
+
+    @Test fun everyTwoWeeksAndReminder() {
+        val e = en.parse("1:1 with Dana every 2 weeks fri 3pm remind me 15 min before", now)
+        assertEquals("1:1 with Dana", e.title)
+        assertEquals(2, e.recurrence!!.interval)
+        assertEquals(15, e.reminderMinutes)
+        val r = id.parse("rapat besok jam 10 ingatkan 1 jam sebelumnya", now)
+        assertEquals("Rapat", r.title)
+        assertEquals(60, r.reminderMinutes)
+        assertNull(r.recurrence)
+    }
+
+    @Test fun yearlyBirthday() {
+        val e = id.parse("ultah Ibu 20 januari tiap tahun", now)
+        assertEquals("Ultah Ibu", e.title)
+        assertEquals(app.kalenderglobal.core.recurrence.Freq.YEARLY, e.recurrence!!.freq)
+        assertEquals(LocalDate.of(2027, 1, 20), e.date)
+    }
+}

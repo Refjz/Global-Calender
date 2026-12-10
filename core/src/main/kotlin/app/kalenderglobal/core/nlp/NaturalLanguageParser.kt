@@ -1,5 +1,7 @@
 package app.kalenderglobal.core.nlp
 
+import app.kalenderglobal.core.recurrence.Freq
+import app.kalenderglobal.core.recurrence.Recurrence
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -11,6 +13,9 @@ data class ParsedEvent(
     val date: LocalDate,
     val start: LocalTime?,
     val end: LocalTime?,
+    val recurrence: Recurrence? = null,
+    /** Minutes before the start (or before 09:00 on all-day events) to notify. */
+    val reminderMinutes: Int? = null,
 ) {
     val allDay: Boolean get() = start == null
 }
@@ -84,8 +89,56 @@ class NaturalLanguageParser(private val dayFirst: Boolean = true) {
             start?.let { end = it.plusMinutes(minutes) }
         }
 
-        // --- Dates
+        // --- Reminder: "ingatkan 30 menit sebelumnya", "remind me 1h before"
+        var reminder: Int? = null
+        w.take(REMIND)?.let { m ->
+            val n = m.groupValues[1].toInt()
+            val u = m.groupValues[2].lowercase()
+            reminder = when {
+                u.startsWith("j") || u.startsWith("h") && !u.startsWith("ha") -> n * 60
+                u.startsWith("ha") || u.startsWith("d") -> n * 24 * 60
+                else -> n
+            }
+        }
+
+        // --- Recurrence (before weekdays/dates: "tiap senin" also names a weekday)
         var date: LocalDate? = null
+        var rec: Recurrence? = null
+        if (w.take(EVERY_WEEKDAYS) != null) rec = Recurrence(Freq.WEEKLY, byDays = listOf(1, 2, 3, 4, 5))
+        if (rec == null) w.take(EVERY_DAY_OF_MONTH)?.let { m ->
+            val d = m.groupValues[1].toInt()
+            rec = Recurrence(Freq.MONTHLY)
+            date = runCatching {
+                var c = today.withDayOfMonth(minOf(d, today.lengthOfMonth()))
+                if (c.isBefore(today)) c = today.plusMonths(1).let { it.withDayOfMonth(minOf(d, it.lengthOfMonth())) }
+                c
+            }.getOrNull()
+        }
+        if (rec == null && w.take(EVERY_WEEK_ID) != null) rec = Recurrence(Freq.WEEKLY)
+        if (rec == null) w.take(EVERY_NAMED_DAYS)?.let { m ->
+            val days = DAY_NAME.findAll(m.value).map { weekdayOf(it.value).value }.distinct().toList()
+            rec = Recurrence(Freq.WEEKLY, byDays = days)
+        }
+        if (rec == null) w.take(EVERY_N)?.let { m ->
+            val n = m.groupValues[1].toInt().coerceAtLeast(1)
+            val u = m.groupValues[2].lowercase()
+            rec = when {
+                u.startsWith("d") || u == "hari" -> Recurrence(Freq.DAILY, n)
+                u.startsWith("w") || u == "minggu" || u == "pekan" -> Recurrence(Freq.WEEKLY, n)
+                u.startsWith("m") || u == "bulan" -> Recurrence(Freq.MONTHLY, n)
+                else -> Recurrence(Freq.YEARLY, n)
+            }
+        }
+        if (rec == null && w.take(EVERY_DAY) != null) rec = Recurrence(Freq.DAILY)
+        if (rec == null && w.take(EVERY_HIJRI_YEAR) != null) rec = Recurrence(Freq.YEARLY_HIJRI)
+        if (rec == null && w.take(EVERY_MONTH) != null) rec = Recurrence(Freq.MONTHLY)
+        if (rec == null && w.take(EVERY_YEAR) != null) rec = Recurrence(Freq.YEARLY)
+        rec?.byDays?.takeIf { it.isNotEmpty() }?.let { days ->
+            // First occurrence: the soonest listed weekday from today.
+            date = days.map { today.with(TemporalAdjusters.nextOrSame(DayOfWeek.of(it))) }.min()
+        }
+
+        // --- Dates
         w.take(DAY_AFTER_TOMORROW)?.let { date = today.plusDays(2) }
         if (date == null) w.take(TONIGHT)?.let { date = today; periodHint = Period.EVENING }
         if (date == null) w.take(TODAY)?.let { date = today }
@@ -143,7 +196,7 @@ class NaturalLanguageParser(private val dayFirst: Boolean = true) {
         }
         if (start != null && end == null) end = start!!.plusHours(1)
 
-        return ParsedEvent(cleanTitle(w.text), date ?: today, start, end)
+        return ParsedEvent(cleanTitle(w.text), date ?: today, start, end, rec, reminder)
     }
 
     private fun takePeriodAfter(w: Work, from: Int): Period? {
@@ -230,6 +283,32 @@ class NaturalLanguageParser(private val dayFirst: Boolean = true) {
             IC,
         )
         private val WEEKDAY_ID = Regex("$B(?:hari\\s+)?(senin|selasa|rabu|kamis|jum'?at|sabtu|minggu|ahad)(?:\\s+(depan|ini))?$E", IC)
+
+        private const val DAY_NAMES_RE =
+            "monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thur|thu|friday|fri|saturday|sat|sunday|sun|senin|selasa|rabu|kamis|jum'?at|sabtu|minggu|ahad"
+        private val DAY_NAME = Regex("$B($DAY_NAMES_RE)$E", IC)
+        private val REMIND = Regex(
+            "$B(?:ingatkan|ingetin|reminder|remind me|pengingat)\\s+(\\d+)\\s*(menit|min|mins|minutes?|m|jam|hours?|hrs?|h|hari|days?|d)(?:\\s+(?:sebelumnya|sebelum|before|earlier))?$E",
+            IC,
+        )
+        private val EVERY_WEEKDAYS = Regex(
+            "$B(?:every weekday|weekdays|(?:tiap|setiap) hari kerja|senin\\s*(?:-|–|sampai|s/d)\\s*jum'?at|mon(?:day)?\\s*(?:-|–|to)\\s*fri(?:day)?)$E",
+            IC,
+        )
+        private val EVERY_DAY_OF_MONTH = Regex("$B(?:tiap|setiap)\\s+(?:tgl|tanggal)\\.?\\s*(\\d{1,2})$E", IC)
+        private val EVERY_WEEK_ID = Regex("$B(?:(?:tiap|setiap)\\s+(?:minggu|pekan)(?!\\s+(?:depan|ini|lagi))|every week|weekly|mingguan)$E", IC)
+        private val EVERY_NAMED_DAYS = Regex(
+            "$B(?:every|tiap|setiap)\\s+(?:hari\\s+)?(?:$DAY_NAMES_RE)(?:\\s*(?:,|and|dan|&)\\s*(?:hari\\s+)?(?:$DAY_NAMES_RE))*$E",
+            IC,
+        )
+        private val EVERY_N = Regex(
+            "$B(?:every|tiap|setiap)\\s+(\\d+)\\s+(days?|hari|weeks?|minggu|pekan|months?|bulan|years?|tahun)$E",
+            IC,
+        )
+        private val EVERY_DAY = Regex("$B(?:every day|everyday|daily|(?:tiap|setiap) hari|harian)$E", IC)
+        private val EVERY_HIJRI_YEAR = Regex("$B(?:(?:tiap|setiap) tahun hijriah|every hijri year|yearly hijri)$E", IC)
+        private val EVERY_MONTH = Regex("$B(?:every month|monthly|(?:tiap|setiap) bulan|bulanan)$E", IC)
+        private val EVERY_YEAR = Regex("$B(?:every year|yearly|annually|(?:tiap|setiap) tahun|tahunan)$E", IC)
 
         private val EDGE_CONNECTOR_END = Regex("(?i)\\s+(at|on|pada|jam|pukul|tanggal|tgl|hari|by|tiap|this)$")
         private val EDGE_CONNECTOR_START = Regex("(?i)^(at|on|pada|jam|pukul|tanggal|tgl)\\s+")

@@ -12,7 +12,7 @@ import app.kalenderglobal.MainActivity
 import app.kalenderglobal.R
 import app.kalenderglobal.data.L
 import app.kalenderglobal.data.UiEvent
-import app.kalenderglobal.data.toUi
+import app.kalenderglobal.data.expand
 import app.kalenderglobal.ui.formatTime
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -47,7 +47,12 @@ class AgendaWidget : AppWidgetProvider() {
                 today.dayOfWeek.getDisplayName(TextStyle.FULL, locale).replaceFirstChar { it.uppercase() } + ", " +
                     today.month.getDisplayName(TextStyle.FULL, locale) + " " + today.year,
             )
-            views.setTextViewText(R.id.widget_alt, engine.altLabels(today, lang).joinToString(" · ") { it.long })
+            val shift = engine.settings.shift?.shiftOn(today)
+            val shiftText = shift?.let { "🧑‍🏭 " + if (it.isOff) it.name else "${it.name} ${it.start}–${it.end}" }
+            views.setTextViewText(
+                R.id.widget_alt,
+                (listOfNotNull(shiftText) + engine.altLabels(today, lang).map { it.long }).joinToString(" · "),
+            )
 
             val todayHolidays = engine.holidaysOn(today).filter { it.isDayOff }
             val next = if (todayHolidays.isNotEmpty()) todayHolidays.first() else
@@ -65,7 +70,7 @@ class AgendaWidget : AppWidgetProvider() {
 
             val end = today.plusDays(7)
             val events: List<UiEvent> = (
-                app.events.events.value.map { it.toUi() } +
+                app.events.events.value.expand(today, end, engine.settings.hijriOffset) +
                     if (engine.settings.deviceSync) app.deviceCalendar.events(today, end) else emptyList()
                 )
                 .filter { !it.date.isBefore(today) && !it.date.isAfter(end) }

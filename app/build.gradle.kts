@@ -13,8 +13,8 @@ android {
         applicationId = "app.kalenderglobal"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         // Where updated Culture Packs are fetched from. Empty = bundled packs only.
         buildConfigField("String", "PACK_BASE_URL", "\"\"")
     }
@@ -50,6 +50,8 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.play.services.ads)
+    implementation(libs.ump)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
 }
