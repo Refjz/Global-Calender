@@ -59,8 +59,8 @@ private fun Root(app: KalenderApp, activity: Activity) {
     }
     var screen by rememberSaveable { mutableStateOf(Screen.MONTH) }
     fun backToMonth() {
-        // Leaving a side screen is a natural pause: the only place a full-screen ad may appear.
-        if (screen == Screen.LONG_WEEKENDS || screen == Screen.SHIFT) Ads.maybeShowInterstitial(activity)
+        // Leaving a side screen is a natural pause for a full-screen ad (frequency-capped in Ads).
+        if (screen != Screen.MONTH) Ads.maybeShowInterstitial(activity)
         screen = Screen.MONTH
     }
     BackHandler(enabled = screen != Screen.MONTH) { backToMonth() }

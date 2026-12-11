@@ -134,7 +134,10 @@ fun MonthScreen(
     var selectedText by rememberSaveable { mutableStateOf(today.toString()) }
     val month = YearMonth.parse(monthText)
     val selected = LocalDate.parse(selectedText)
-    fun goTo(ym: YearMonth) { monthText = ym.toString() }
+    fun goTo(ym: YearMonth) {
+        if (ym.toString() != monthText) (context as? android.app.Activity)?.let { Ads.onMonthChanged(it) }
+        monthText = ym.toString()
+    }
 
     // Grid covers 6 weeks starting on the user's week start.
     val gridStart = month.atDay(1).with(TemporalAdjusters.previousOrSame(engine.weekStart))
@@ -383,7 +386,7 @@ fun MonthScreen(
                         }
                         quickText = ""
                         selectedText = x.date.toString()
-                        goTo(YearMonth.from(x.date))
+                        monthText = YearMonth.from(x.date).toString() // no ad right after saving
                     }
                     EditorResult.DeleteAll -> d.localId?.let(app.events::delete)
                     is EditorResult.DeleteOne -> d.localId?.let { app.events.skipOccurrence(it, result.date) }

@@ -21,7 +21,7 @@ Status: **v0.2.0**. Culture Pack tersedia untuk 🇮🇩 Indonesia, 🇯🇵 Jep
 | Hitung jam kerja | Per bulan: jam kerja, lembur di atas batas mingguan (default 40 jam), jam malam 22–06, jam kerja di tanggal merah. |
 | Acara berulang | Harian, mingguan (pilih hari), bulanan (tgl 31 jatuh ke akhir bulan), tahunan, tahunan Hijriah. Hapus satu tanggal saja dari seri. Ke Google Calendar dikirim sebagai RRULE. |
 | Pengingat | Notifikasi untuk acara di HP, tetap jalan setelah restart. Acara di Google Calendar memakai pengingat Google. |
-| Iklan | AdMob: banner di bawah kalender; interstisial maksimal sekali per 3 menit, hanya saat keluar dari layar Shift/Long weekend. Persetujuan GDPR lewat UMP. Build debug memakai unit iklan uji Google. |
+| Iklan | AdMob: banner di bawah kalender; interstisial saat keluar dari layar Pengaturan/Shift/Long weekend dan tiap 5 kali ganti bulan, maksimal sekali per menit. Persetujuan GDPR lewat UMP. Build debug memakai unit iklan uji Google. |
 | Widget | Tanggal hari ini di semua kalender aktif, libur berikutnya, 4 acara terdekat. Warna Material You di Android 12+. |
 | Laporkan tanggal salah | Tombol "Salah?" di tiap hari libur membuka laporan siap kirim. |
 

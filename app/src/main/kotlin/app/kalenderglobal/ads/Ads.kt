@@ -24,9 +24,10 @@ import com.google.android.ump.UserMessagingPlatform
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * AdMob, kept light: one banner under the calendar and, when enabled, a rare
- * interstitial at a natural pause (leaving a side screen), never on launch or
- * while saving an event. Consent (GDPR/EEA) is asked through Google's UMP
+ * AdMob: one banner under the calendar, and interstitials at navigation
+ * points (leaving Settings/Shift/Long weekend, every 5th month change), at
+ * most once a minute and never in the first 30 s, on launch, or while
+ * an event is being edited. Consent (GDPR/EEA) is asked through Google's UMP
  * before any ad request. Debug builds use Google's test ad units.
  */
 object Ads {
@@ -37,8 +38,11 @@ object Ads {
 
     /** Full-screen ads on/off. */
     const val INTERSTITIAL_ENABLED = true
-    private const val INTERSTITIAL_MIN_GAP_MS = 3 * 60 * 1000L
-    private const val NO_INTERSTITIAL_FIRST_MS = 60 * 1000L
+    private const val INTERSTITIAL_MIN_GAP_MS = 60 * 1000L
+    private const val NO_INTERSTITIAL_FIRST_MS = 30 * 1000L
+    /** Show one on every Nth month change in the calendar. */
+    private const val MONTH_CHANGES_PER_AD = 5
+    private var monthChanges = 0
 
     private val bannerId get() = if (BuildConfig.DEBUG) TEST_BANNER_ID else BANNER_ID
     private val interstitialId get() = if (BuildConfig.DEBUG) TEST_INTERSTITIAL_ID else INTERSTITIAL_ID
@@ -97,6 +101,12 @@ object Ads {
         lastInterstitialAt = now
         ad.show(activity)
         loadInterstitial(activity.applicationContext)
+    }
+
+    /** Counts month navigation; every few changes is a chance for an interstitial. */
+    fun onMonthChanged(activity: Activity) {
+        monthChanges++
+        if (monthChanges % MONTH_CHANGES_PER_AD == 0) maybeShowInterstitial(activity)
     }
 
     /** Lets the user reopen the consent form (required for EEA users). */
