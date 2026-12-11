@@ -1,0 +1,68 @@
+{
+  "country": "SA",
+  "version": "2026.12.1",
+  "name": {
+    "ar": "السعودية",
+    "en": "Saudi Arabia",
+    "id": "Arab Saudi"
+  },
+  "defaults": {
+    "weekStart": "sunday",
+    "clock": "12h",
+    "weekend": [
+      "fri",
+      "sat"
+    ],
+    "dateOrder": "dmy"
+  },
+  "modules": [
+    {
+      "id": "public_holidays",
+      "default": true,
+      "name": {
+        "ar": "الإجازات الرسمية",
+        "en": "Official holidays",
+        "id": "Libur resmi"
+      },
+      "description": {
+        "en": "Founding Day, National Day and both Eids (Eid dates are estimates until announced)",
+        "id": "Hari Pendirian, Hari Nasional, dan dua Id (tanggal Id perkiraan sampai diumumkan)"
+      }
+    },
+    {
+      "id": "hijri",
+      "default": true,
+      "calendar": "hijri",
+      "name": {
+        "ar": "التقويم الهجري",
+        "en": "Hijri date (Umm al-Qura)",
+        "id": "Tanggal Hijriah (Umm al-Qura)"
+      },
+      "description": {
+        "en": "Shown first, as on official documents",
+        "id": "Ditampilkan utama, seperti dokumen resmi"
+      }
+    },
+    {
+      "id": "long_weekend_finder",
+      "default": true,
+      "name": {
+        "en": "Long weekend finder",
+        "id": "Pencari long weekend"
+      },
+      "description": {
+        "en": "Breaks around Eid and national days"
+      }
+    }
+  ],
+  "holidayRules": "sa_official",
+  "verifiedYears": [],
+  "note": {
+    "en": "Eid dates follow the official moon sighting and may shift by a day.",
+    "id": "Tanggal Id mengikuti rukyat resmi dan bisa bergeser sehari."
+  },
+  "sources": [
+    "Ministry of Human Resources (hrsd.gov.sa): holidays and leaves",
+    "Royal decree on Founding Day (2022)"
+  ]
+}

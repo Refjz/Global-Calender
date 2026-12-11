@@ -196,6 +196,7 @@ fun OnboardingScreen(app: KalenderApp) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ModuleCard(pack: CulturePack, lang: String, isOn: (String) -> Boolean, onToggle: (String, Boolean) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
@@ -203,6 +204,29 @@ fun ModuleCard(pack: CulturePack, lang: String, isOn: (String) -> Boolean, onTog
             Text("${flag(pack.country)} ${pack.displayName(lang)}", style = MaterialTheme.typography.titleMedium)
             if (pack.modules.isEmpty()) {
                 Text(L.t("Kalender masehi dasar.", "Basic Gregorian calendar."), style = MaterialTheme.typography.bodySmall)
+            }
+            if (pack.regions.isNotEmpty()) {
+                val current = pack.regions.firstOrNull { isOn("@" + it.code) }?.code
+                Text(
+                    L.t("Wilayah / negara bagian", "Region / state"),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    pack.regions.forEach { r ->
+                        FilterChip(
+                            selected = r.code == current,
+                            onClick = {
+                                current?.let { onToggle("@$it", false) }
+                                if (r.code != current) onToggle("@" + r.code, true)
+                            },
+                            label = { Text(r.displayName(lang)) },
+                        )
+                    }
+                }
+            }
+            (pack.note[lang] ?: pack.note["en"])?.let {
+                Text("ℹ️ $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             pack.modules.forEach { m ->
                 Row(verticalAlignment = Alignment.CenterVertically) {

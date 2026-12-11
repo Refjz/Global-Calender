@@ -25,7 +25,7 @@ object CountryDetector {
         "Asia/Tokyo" to "JP",
         "Asia/Seoul" to "KR", "Asia/Shanghai" to "CN", "Asia/Kolkata" to "IN", "Asia/Riyadh" to "SA",
         "Asia/Jerusalem" to "IL", "Asia/Tehran" to "IR", "Asia/Bangkok" to "TH", "Africa/Addis_Ababa" to "ET",
-        "Europe/Berlin" to "DE",
+        "Europe/Berlin" to "DE", "Europe/Busingen" to "DE",
     )
 
     fun countryForTimeZone(tz: String): String? = TIME_ZONES[tz] ?: when {

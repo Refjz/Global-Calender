@@ -38,6 +38,11 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.Work
@@ -123,6 +128,10 @@ fun MonthScreen(
     onOpenSettings: () -> Unit,
     onOpenLongWeekends: () -> Unit,
     onOpenShift: () -> Unit,
+    onOpenAgenda: () -> Unit,
+    onOpenMeeting: () -> Unit,
+    jumpTo: LocalDate? = null,
+    onJumped: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -132,6 +141,13 @@ fun MonthScreen(
 
     var monthText by rememberSaveable { mutableStateOf(YearMonth.from(today).toString()) }
     var selectedText by rememberSaveable { mutableStateOf(today.toString()) }
+    LaunchedEffect(jumpTo) {
+        if (jumpTo != null) {
+            selectedText = jumpTo.toString()
+            monthText = YearMonth.from(jumpTo).toString()
+            onJumped()
+        }
+    }
     val month = YearMonth.parse(monthText)
     val selected = LocalDate.parse(selectedText)
     fun goTo(ym: YearMonth) {
@@ -188,11 +204,35 @@ fun MonthScreen(
                     IconButton(onClick = { goTo(YearMonth.from(today)); selectedText = today.toString() }) {
                         Icon(Icons.Default.Today, L.today)
                     }
-                    IconButton(onClick = onOpenShift) { Icon(Icons.Default.Work, L.t("Shift", "Shifts")) }
-                    if (engine.longWeekendsOn) {
-                        IconButton(onClick = onOpenLongWeekends) { Icon(Icons.Default.BeachAccess, L.longWeekends) }
+                    IconButton(onClick = onOpenAgenda) { Icon(Icons.AutoMirrored.Filled.ViewList, L.t("Agenda", "Agenda")) }
+                    var menu by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, L.t("Lainnya", "More")) }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(L.t("Jadwal shift", "Shift schedule")) },
+                                leadingIcon = { Icon(Icons.Default.Work, null) },
+                                onClick = { menu = false; onOpenShift() },
+                            )
+                            if (engine.longWeekendsOn) {
+                                DropdownMenuItem(
+                                    text = { Text(L.longWeekends) },
+                                    leadingIcon = { Icon(Icons.Default.BeachAccess, null) },
+                                    onClick = { menu = false; onOpenLongWeekends() },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(L.t("Cari jam meeting", "Meeting time finder")) },
+                                leadingIcon = { Icon(Icons.Default.Public, null) },
+                                onClick = { menu = false; onOpenMeeting() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(L.settings) },
+                                leadingIcon = { Icon(Icons.Default.Settings, null) },
+                                onClick = { menu = false; onOpenSettings() },
+                            )
+                        }
                     }
-                    IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, L.settings) }
                 },
             )
         },
@@ -425,7 +465,9 @@ private fun MonthGrid(
                 ) { _, amount -> drag += amount }
             },
     ) {
+        val weekCol = 22.dp
         Row {
+            if (engine.showWeekNumbers) Spacer(Modifier.width(weekCol))
             (0 until 7).forEach { i ->
                 val dow: DayOfWeek = engine.weekStart.plus(i.toLong())
                 Text(
@@ -438,7 +480,17 @@ private fun MonthGrid(
             }
         }
         (0 until 6).forEach { week ->
-            Row {
+            Row(verticalAlignment = Alignment.Top) {
+                if (engine.showWeekNumbers) {
+                    val wk = gridStart.plusDays(week * 7L + 3).get(java.time.temporal.WeekFields.ISO.weekOfWeekBasedYear())
+                    Text(
+                        "$wk",
+                        Modifier.width(weekCol).padding(top = 10.dp),
+                        fontSize = 10.sp,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
                 (0 until 7).forEach { col ->
                     val d = gridStart.plusDays((week * 7 + col).toLong())
                     val inMonth = YearMonth.from(d) == month

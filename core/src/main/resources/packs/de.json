@@ -1,0 +1,182 @@
+{
+  "country": "DE",
+  "version": "2026.12.1",
+  "name": {
+    "de": "Deutschland",
+    "en": "Germany",
+    "id": "Jerman"
+  },
+  "defaults": {
+    "weekStart": "monday",
+    "clock": "24h",
+    "weekend": [
+      "sat",
+      "sun"
+    ],
+    "dateOrder": "dmy"
+  },
+  "modules": [
+    {
+      "id": "public_holidays",
+      "default": true,
+      "name": {
+        "de": "Gesetzliche Feiertage",
+        "en": "Public holidays",
+        "id": "Libur resmi"
+      },
+      "description": {
+        "de": "Bundesweit und für dein Bundesland",
+        "en": "Nationwide plus your state's"
+      }
+    },
+    {
+      "id": "week_numbers",
+      "default": true,
+      "name": {
+        "de": "Kalenderwochen (KW)",
+        "en": "Week numbers",
+        "id": "Nomor minggu"
+      },
+      "description": {
+        "de": "ISO-8601, z. B. KW 12",
+        "en": "ISO 8601 week numbers"
+      }
+    },
+    {
+      "id": "long_weekend_finder",
+      "default": true,
+      "name": {
+        "de": "Brückentage",
+        "en": "Bridge days",
+        "id": "Hari kejepit"
+      },
+      "description": {
+        "de": "Lange Wochenenden mit wenig Urlaub",
+        "en": "Long weekends for few leave days"
+      }
+    }
+  ],
+  "holidayRules": "de_national",
+  "verifiedYears": [
+    2026,
+    2027
+  ],
+  "regions": [
+    {
+      "code": "BW",
+      "name": {
+        "de": "Baden-Württemberg",
+        "en": "Baden-Württemberg"
+      }
+    },
+    {
+      "code": "BY",
+      "name": {
+        "de": "Bayern",
+        "en": "Bavaria"
+      }
+    },
+    {
+      "code": "BE",
+      "name": {
+        "de": "Berlin",
+        "en": "Berlin"
+      }
+    },
+    {
+      "code": "BB",
+      "name": {
+        "de": "Brandenburg",
+        "en": "Brandenburg"
+      }
+    },
+    {
+      "code": "HB",
+      "name": {
+        "de": "Bremen",
+        "en": "Bremen"
+      }
+    },
+    {
+      "code": "HH",
+      "name": {
+        "de": "Hamburg",
+        "en": "Hamburg"
+      }
+    },
+    {
+      "code": "HE",
+      "name": {
+        "de": "Hessen",
+        "en": "Hesse"
+      }
+    },
+    {
+      "code": "MV",
+      "name": {
+        "de": "Mecklenburg-Vorpommern",
+        "en": "Mecklenburg-Western Pomerania"
+      }
+    },
+    {
+      "code": "NI",
+      "name": {
+        "de": "Niedersachsen",
+        "en": "Lower Saxony"
+      }
+    },
+    {
+      "code": "NW",
+      "name": {
+        "de": "Nordrhein-Westfalen",
+        "en": "North Rhine-Westphalia"
+      }
+    },
+    {
+      "code": "RP",
+      "name": {
+        "de": "Rheinland-Pfalz",
+        "en": "Rhineland-Palatinate"
+      }
+    },
+    {
+      "code": "SL",
+      "name": {
+        "de": "Saarland",
+        "en": "Saarland"
+      }
+    },
+    {
+      "code": "SN",
+      "name": {
+        "de": "Sachsen",
+        "en": "Saxony"
+      }
+    },
+    {
+      "code": "ST",
+      "name": {
+        "de": "Sachsen-Anhalt",
+        "en": "Saxony-Anhalt"
+      }
+    },
+    {
+      "code": "SH",
+      "name": {
+        "de": "Schleswig-Holstein",
+        "en": "Schleswig-Holstein"
+      }
+    },
+    {
+      "code": "TH",
+      "name": {
+        "de": "Thüringen",
+        "en": "Thuringia"
+      }
+    }
+  ],
+  "sources": [
+    "Feiertagsgesetze der Länder",
+    "iamexpat.de German holidays 2026 & 2027"
+  ]
+}

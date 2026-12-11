@@ -51,7 +51,7 @@ class HolidaysTest {
         val id = BundledPacks.load("ID")!!
         assertTrue("weton" !in id.defaultModules())
         assertTrue("hijri" !in id.defaultModules())
-        assertTrue(BundledPacks.loadAll().all { p -> p.modules.filter { it.religious }.none { it.id in p.defaultModules() } })
+        assertTrue(BundledPacks.loadAll().size == 5 && BundledPacks.loadAll().all { p -> p.modules.filter { it.religious }.none { it.id in p.defaultModules() } })
     }
 
     @Test fun lebaran2027IsAFiveDayPlusBreak() {

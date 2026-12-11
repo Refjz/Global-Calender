@@ -161,6 +161,7 @@ fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit)
                 Text("${flag(p.country)} ${p.displayName(lang)} · v${p.version}", style = MaterialTheme.typography.labelLarge)
                 if (p.verifiedYears.isNotEmpty()) Text(L.verified + ": " + p.verifiedYears.joinToString(), style = MaterialTheme.typography.bodySmall)
                 p.sources.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+                (p.note[lang] ?: p.note["en"])?.let { Text("ℹ️ $it", style = MaterialTheme.typography.bodySmall) }
             }
             val activity = LocalContext.current as? android.app.Activity
             if (activity != null && Ads.privacyOptionsRequired(activity)) {

@@ -23,11 +23,17 @@ data class AppSettings(
     val shift: ShiftRotation? = null,
     /** Show the shift code in calendar cells. */
     val showShiftInCalendar: Boolean = true,
+    /** Time zones saved in the meeting planner. */
+    val meetingZones: List<String> = emptyList(),
 ) {
     val countries: List<String> get() = (listOf(primaryCountry) + extraCountries).distinct()
 
     fun modulesFor(country: String): Set<String> =
-        modules.filter { it.startsWith("$country:") }.map { it.substringAfter(':') }.toSet()
+        modules.filter { it.startsWith("$country:") }.map { it.substringAfter(':') }.filterNot { it.startsWith("@") }.toSet()
+
+    /** Region (e.g. German state) chosen for a country, stored as "DE:@BY". */
+    fun regionFor(country: String): String? =
+        modules.firstOrNull { it.startsWith("$country:@") }?.substringAfter('@')
 
     fun isOn(country: String, module: String) = "$country:$module" in modules
 
@@ -53,6 +59,7 @@ class SettingsStore(context: Context) {
         targetCalendarId = prefs.getLong("targetCalendar", -1L).takeIf { it >= 0 },
         shift = prefs.getString("shift", null)?.let { runCatching { ShiftRotation.fromJson(it) }.getOrNull() },
         showShiftInCalendar = prefs.getBoolean("showShift", true),
+        meetingZones = prefs.getString("meetingZones", "").orEmpty().split(',').filter { it.isNotBlank() },
     )
 
     fun update(block: (AppSettings) -> AppSettings) {
@@ -69,6 +76,7 @@ class SettingsStore(context: Context) {
             .putLong("targetCalendar", s.targetCalendarId ?: -1L)
             .putString("shift", s.shift?.toJson())
             .putBoolean("showShift", s.showShiftInCalendar)
+            .putString("meetingZones", s.meetingZones.joinToString(","))
             .apply()
         _state.value = s
     }

@@ -33,7 +33,7 @@ class CalendarEngine(
     private val yearCache = HashMap<Int, Map<LocalDate, List<Holiday>>>()
 
     fun holidaysOfYear(year: Int): Map<LocalDate, List<Holiday>> = yearCache.getOrPut(year) {
-        settings.countries.flatMap { c -> pack(c).holidaysFor(year, settings.modulesFor(c)) }.groupBy { it.date }
+        settings.countries.flatMap { c -> pack(c).holidaysFor(year, settings.modulesFor(c), settings.regionFor(c)) }.groupBy { it.date }
     }
 
     fun holidaysOn(date: LocalDate): List<Holiday> = holidaysOfYear(date.year)[date].orEmpty()
@@ -50,6 +50,7 @@ class CalendarEngine(
     fun altLabels(date: LocalDate, lang: String): List<AltDateLabel> = altCalendars.mapNotNull { it.label(date, lang) }
 
     val longWeekendsOn: Boolean = settings.isOn(settings.primaryCountry, "long_weekend_finder")
+    val showWeekNumbers: Boolean = settings.countries.any { settings.isOn(it, "week_numbers") }
     val paydayOn: Boolean = settings.isOn(settings.primaryCountry, "payday_countdown")
 
     fun longWeekends(year: Int): List<LongWeekend> {
@@ -57,6 +58,11 @@ class CalendarEngine(
             .filter { it.country == settings.primaryCountry }
         return LongWeekendFinder(weekend).find(hs, LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31))
     }
+
+    /** Public holidays (days off) of a country, for the meeting planner. */
+    fun dayOffHolidays(country: String, from: LocalDate, to: LocalDate): Set<LocalDate> =
+        (from.year..to.year).flatMap { y -> pack(country).holidaysFor(y, setOf("public_holidays", "collective_leave"), settings.regionFor(country)) }
+            .filter { it.isDayOff && !it.date.isBefore(from) && !it.date.isAfter(to) }.map { it.date }.toSet()
 
     /** Days until the next payday; paydays on a weekend or holiday move to the workday before. */
     fun daysUntilPayday(today: LocalDate): Int {

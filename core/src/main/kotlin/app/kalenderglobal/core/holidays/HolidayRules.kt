@@ -8,7 +8,8 @@ import kotlin.math.floor
 /** Holidays that follow fixed rules, so they can be computed for any year. */
 interface HolidayRuleSet {
     val id: String
-    fun holidays(year: Int): List<Holiday>
+    /** [region] is a pack-defined subdivision code (e.g. German state "BY"); null = national only. */
+    fun holidays(year: Int, region: String? = null): List<Holiday>
 }
 
 internal fun nthWeekday(year: Int, month: Int, dow: DayOfWeek, n: Int): LocalDate =
@@ -35,7 +36,7 @@ object JapanHolidayRules : HolidayRuleSet {
     fun autumnalEquinox(year: Int): Int =
         floor(23.2488 + 0.242194 * (year - 1980) - floor((year - 1980) / 4.0)).toInt()
 
-    override fun holidays(year: Int): List<Holiday> {
+    override fun holidays(year: Int, region: String?): List<Holiday> {
         val base = listOf(
             h(LocalDate.of(year, 1, 1), "元日", "New Year's Day"),
             h(nthWeekday(year, 1, DayOfWeek.MONDAY, 2), "成人の日", "Coming of Age Day"),
@@ -99,7 +100,7 @@ object UsHolidayRules : HolidayRuleSet {
         else listOf(h(actual, en), h(obs, "$en (observed)", HolidayType.SUBSTITUTE))
     }
 
-    override fun holidays(year: Int): List<Holiday> {
+    override fun holidays(year: Int, region: String?): List<Holiday> {
         val list = mutableListOf<Holiday>()
         list += fixed(year, 1, 1, "New Year's Day")
         list += h(nthWeekday(year, 1, DayOfWeek.MONDAY, 3), "Martin Luther King Jr. Day")
@@ -125,5 +126,6 @@ object UsHolidayRules : HolidayRuleSet {
 }
 
 object HolidayRuleSets {
-    val all: Map<String, HolidayRuleSet> = listOf(JapanHolidayRules, UsHolidayRules).associateBy { it.id }
+    val all: Map<String, HolidayRuleSet> =
+        listOf(JapanHolidayRules, UsHolidayRules, GermanyHolidayRules, SaudiHolidayRules).associateBy { it.id }
 }

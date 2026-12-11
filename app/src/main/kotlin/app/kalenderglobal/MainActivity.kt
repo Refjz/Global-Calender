@@ -17,6 +17,9 @@ import android.app.Activity
 import app.kalenderglobal.ads.Ads
 import app.kalenderglobal.core.pack.BundledPacks
 import app.kalenderglobal.ui.shift.ShiftScreen
+import app.kalenderglobal.ui.agenda.AgendaScreen
+import app.kalenderglobal.ui.meeting.MeetingScreen
+import java.time.LocalDate
 import app.kalenderglobal.data.CalendarEngine
 import app.kalenderglobal.ui.longweekend.LongWeekendScreen
 import app.kalenderglobal.ui.month.MonthScreen
@@ -42,7 +45,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { MONTH, SETTINGS, LONG_WEEKENDS, SHIFT }
+private enum class Screen { MONTH, SETTINGS, LONG_WEEKENDS, SHIFT, AGENDA, MEETING }
 
 @Composable
 private fun Root(app: KalenderApp, activity: Activity) {
@@ -58,6 +61,7 @@ private fun Root(app: KalenderApp, activity: Activity) {
         return
     }
     var screen by rememberSaveable { mutableStateOf(Screen.MONTH) }
+    var jumpTo by remember { mutableStateOf<LocalDate?>(null) }
     fun backToMonth() {
         // Leaving a side screen is a natural pause for a full-screen ad (frequency-capped in Ads).
         if (screen != Screen.MONTH) Ads.maybeShowInterstitial(activity)
@@ -71,9 +75,15 @@ private fun Root(app: KalenderApp, activity: Activity) {
             onOpenSettings = { screen = Screen.SETTINGS },
             onOpenLongWeekends = { screen = Screen.LONG_WEEKENDS },
             onOpenShift = { screen = Screen.SHIFT },
+            onOpenAgenda = { screen = Screen.AGENDA },
+            onOpenMeeting = { screen = Screen.MEETING },
+            jumpTo = jumpTo,
+            onJumped = { jumpTo = null },
         )
         Screen.SETTINGS -> SettingsScreen(app, engine) { backToMonth() }
         Screen.LONG_WEEKENDS -> LongWeekendScreen(engine) { backToMonth() }
         Screen.SHIFT -> ShiftScreen(app, engine) { backToMonth() }
+        Screen.AGENDA -> AgendaScreen(app, engine, onBack = { backToMonth() }, onOpenDate = { d -> jumpTo = d; screen = Screen.MONTH })
+        Screen.MEETING -> MeetingScreen(app, engine) { backToMonth() }
     }
 }

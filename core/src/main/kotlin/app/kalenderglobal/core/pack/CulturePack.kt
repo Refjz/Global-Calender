@@ -28,14 +28,18 @@ data class CulturePack(
     /** Years for which [holidays] is complete and checked against an official source. */
     val verifiedYears: List<Int> = emptyList(),
     val sources: List<String> = emptyList(),
+    /** Subdivisions with their own holidays (German states, US states later). */
+    val regions: List<Region> = emptyList(),
+    /** Shown when holiday data is computed/estimated rather than officially confirmed. */
+    val note: Map<String, String> = emptyMap(),
 ) {
     fun displayName(lang: String) = name[lang] ?: name["en"] ?: country
 
     fun module(id: String) = modules.firstOrNull { it.id == id }
 
     /** Holidays for [year], filtered by which modules the user enabled. */
-    fun holidaysFor(year: Int, enabledModules: Set<String>): List<Holiday> {
-        val computed = holidayRules?.let { HolidayRuleSets.all[it]?.holidays(year) }.orEmpty()
+    fun holidaysFor(year: Int, enabledModules: Set<String>, region: String? = null): List<Holiday> {
+        val computed = holidayRules?.let { HolidayRuleSets.all[it]?.holidays(year, region) }.orEmpty()
         val listed = holidays.filter { it.date.startsWith("$year-") }.map { it.toHoliday(country) }
         return (computed + listed)
             .filter { h ->
@@ -54,6 +58,11 @@ data class CulturePack(
         val json = Json { ignoreUnknownKeys = true }
         fun parse(text: String): CulturePack = json.decodeFromString(serializer(), text)
     }
+}
+
+@Serializable
+data class Region(val code: String, val name: Map<String, String>) {
+    fun displayName(lang: String) = name[lang] ?: name["en"] ?: code
 }
 
 @Serializable
@@ -110,7 +119,7 @@ data class HolidayEntry(
 
 /** Packs bundled with the app (also used offline until a newer one is downloaded). */
 object BundledPacks {
-    val countries = listOf("ID", "JP", "US")
+    val countries = listOf("ID", "JP", "US", "DE", "SA")
     const val GENERIC = "XX"
 
     fun load(country: String): CulturePack? {

@@ -71,9 +71,15 @@ fun LongWeekendScreen(engine: CalendarEngine, onBack: () -> Unit) {
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, L.back) } },
             actions = {
                 IconButton(onClick = {
+                    val text = shareText(year, upcoming, lang)
+                    val uri = ShareImage.longWeekends(context, year, engine.primary.country, upcoming, lang)
                     val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, shareText(year, upcoming, lang))
+                        if (uri != null) {
+                            type = "image/png"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        } else type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, text)
                     }
                     context.startActivity(Intent.createChooser(send, L.share))
                 }) { Icon(Icons.Default.Share, L.share) }
