@@ -47,7 +47,28 @@ app/    Android (Jetpack Compose, Material 3, widget)
 
 ## Build
 
-Rilis (APK/AAB): Android Studio → **Build → Generate Signed App Bundle / APK**. Build release memakai unit iklan AdMob asli; build debug memakai unit uji.
+Build release memakai unit iklan AdMob asli; build debug memakai unit uji.
+
+### Build AAB & APK rilis di Android Studio
+
+1. **Buka project**: File → Open → pilih folder repo ini (folder root, bukan `app/`). Tunggu Gradle sync selesai. Butuh JDK 17 (bawaan Android Studio sudah cukup) dan Android SDK 35.
+2. **Buat keystore upload** (sekali saja): Build → Generate Signed App Bundle / APK → Android App Bundle → Next → *Create new…*. Simpan file `.jks` di folder `keystore/` di root repo (sudah di-ignore git), alias `upload`.
+3. **Pilih salah satu cara signing:**
+   - **Lewat wizard** (paling gampang): Build → Generate Signed App Bundle / APK → pilih *Android App Bundle* untuk AAB atau *APK* untuk APK → isi keystore → pilih varian `release` → Create.
+   - **Otomatis lewat Gradle**: salin `keystore.properties.example` jadi `keystore.properties`, isi path & password. Setelah itu cukup Build → Build App Bundle(s) / APK(s), atau dari terminal:
+     ```bash
+     ./gradlew :app:bundleRelease    # AAB untuk Play Store
+     ./gradlew :app:assembleRelease  # APK untuk dipasang langsung
+     ```
+4. **Hasilnya**:
+   - AAB: `app/build/outputs/bundle/release/app-release.aab`
+   - APK: `app/build/outputs/apk/release/app-release.apk` (wizard menaruhnya di `app/release/`)
+
+Sebelum upload versi baru ke Play Store, naikkan `versionCode` (dan `versionName`) di `app/build.gradle.kts`.
+
+> Simpan file `.jks` dan password-nya di tempat aman. Tanpa itu kamu tidak bisa merilis update dengan upload key yang sama (kecuali minta reset upload key ke Google).
+
+### Build lain
 
 ```bash
 ./gradlew :core:test                 # unit test logika inti
@@ -55,7 +76,7 @@ Rilis (APK/AAB): Android Studio → **Build → Generate Signed App Bundle / APK
 ./gradlew :core:test -PcoreOnly=true # tanpa Android SDK
 ```
 
-GitHub Actions membangun APK debug di setiap push ke `main`; unduh dari tab **Actions → artifact `kalender-global-debug-apk`**.
+GitHub Actions membangun APK debug serta AAB + APK release di setiap push ke `main`; unduh dari tab **Actions → artifact `kalender-global-debug-apk` / `kalender-global-release`**. Release dari CI belum ditandatangani, kecuali kamu mengisi secret repo `KEYSTORE_BASE64` (isi `base64 -w0 upload-keystore.jks`), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, dan `KEY_PASSWORD`.
 
 ## Menambah negara
 
