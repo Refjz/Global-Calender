@@ -27,8 +27,8 @@ android {
         applicationId = "app.kalenderglobal"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 5
+        versionName = "0.3.1"
         // Where updated Culture Packs are fetched from. Empty = bundled packs only.
         buildConfigField("String", "PACK_BASE_URL", "\"\"")
     }
@@ -47,8 +47,17 @@ android {
     buildTypes {
         release {
             signingConfigs.findByName("release")?.let { signingConfig = it }
-            isMinifyEnabled = false
+            // R8 shrinks and obfuscates code; the mapping file is written to
+            // build/outputs/mapping/release/mapping.txt and also packed into the AAB,
+            // so Play Console picks it up automatically.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Native libs come from dependencies (Ads SDK, Compose). Pack their debug
+            // symbols into the AAB so Play can symbolicate native crashes and ANRs.
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
         }
     }
     compileOptions {
