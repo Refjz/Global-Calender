@@ -63,6 +63,7 @@ Build release memakai unit iklan AdMob asli; build debug memakai unit uji.
 4. **Hasilnya**:
    - AAB: `app/build/outputs/bundle/release/app-release.aab`
    - APK: `app/build/outputs/apk/release/app-release.apk` (wizard menaruhnya di `app/release/`)
+   - File deobfuscation R8: `app/build/outputs/mapping/release/mapping.txt`. File ini dan simbol debug native sudah ikut terbungkus di dalam AAB, jadi Play Console membacanya otomatis. Simpan `mapping.txt` tiap rilis untuk jaga-jaga (misalnya untuk APK yang dibagikan di luar Play).
 
 Sebelum upload versi baru ke Play Store, naikkan `versionCode` (dan `versionName`) di `app/build.gradle.kts`.
 
