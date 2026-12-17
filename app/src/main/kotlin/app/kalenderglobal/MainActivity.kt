@@ -26,7 +26,8 @@ import app.kalenderglobal.ui.month.MonthScreen
 import app.kalenderglobal.ui.onboarding.OnboardingScreen
 import app.kalenderglobal.ui.settings.SettingsScreen
 import app.kalenderglobal.ui.theme.KalenderTheme
-import app.kalenderglobal.widget.AgendaWidget
+import app.kalenderglobal.ui.ramadan.RamadanScreen
+import app.kalenderglobal.widget.Widgets
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,33 +35,43 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as KalenderApp
         Ads.init(this)
+        val open = intent?.getStringExtra(EXTRA_OPEN)
         setContent {
-            KalenderTheme { Root(app, this) }
+            KalenderTheme { Root(app, this, open) }
         }
     }
 
     override fun onStop() {
         super.onStop()
-        AgendaWidget.refreshAll(this)
+        Widgets.refreshAll(this)
+    }
+
+    companion object {
+        /** Screen to open on launch, e.g. from a widget. */
+        const val EXTRA_OPEN = "open"
+        const val OPEN_LONG_WEEKENDS = "long_weekends"
     }
 }
 
-private enum class Screen { MONTH, SETTINGS, LONG_WEEKENDS, SHIFT, AGENDA, MEETING }
+private enum class Screen { MONTH, SETTINGS, LONG_WEEKENDS, SHIFT, AGENDA, MEETING, RAMADAN }
 
 @Composable
-private fun Root(app: KalenderApp, activity: Activity) {
+private fun Root(app: KalenderApp, activity: Activity, open: String?) {
     val settings by app.settings.state.collectAsState()
     val packs by app.packs.packs.collectAsState()
     val engine = remember(settings, packs) {
         CalendarEngine(packs, settings, app.packs.pack(BundledPacks.GENERIC))
     }
+    // Newer holiday data from the server, at most every 12 hours.
     LaunchedEffect(settings.countries) { app.packs.refresh(settings.countries) }
 
     if (!settings.onboarded) {
         OnboardingScreen(app)
         return
     }
-    var screen by rememberSaveable { mutableStateOf(Screen.MONTH) }
+    var screen by rememberSaveable {
+        mutableStateOf(if (open == MainActivity.OPEN_LONG_WEEKENDS) Screen.LONG_WEEKENDS else Screen.MONTH)
+    }
     var jumpTo by remember { mutableStateOf<LocalDate?>(null) }
     fun backToMonth() {
         // Leaving a side screen is a natural pause for a full-screen ad (frequency-capped in Ads).
@@ -77,6 +88,7 @@ private fun Root(app: KalenderApp, activity: Activity) {
             onOpenShift = { screen = Screen.SHIFT },
             onOpenAgenda = { screen = Screen.AGENDA },
             onOpenMeeting = { screen = Screen.MEETING },
+            onOpenRamadan = { screen = Screen.RAMADAN },
             jumpTo = jumpTo,
             onJumped = { jumpTo = null },
         )
@@ -85,5 +97,6 @@ private fun Root(app: KalenderApp, activity: Activity) {
         Screen.SHIFT -> ShiftScreen(app, engine) { backToMonth() }
         Screen.AGENDA -> AgendaScreen(app, engine, onBack = { backToMonth() }, onOpenDate = { d -> jumpTo = d; screen = Screen.MONTH })
         Screen.MEETING -> MeetingScreen(app, engine) { backToMonth() }
+        Screen.RAMADAN -> RamadanScreen(app, engine) { backToMonth() }
     }
 }

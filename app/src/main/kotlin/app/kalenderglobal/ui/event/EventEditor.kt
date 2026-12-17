@@ -67,6 +67,8 @@ data class EventDraft(
     val localId: String? = null,
     /** The occurrence that was tapped, for "delete only this date". */
     val occurrence: LocalDate? = null,
+    /** Show a countdown chip on the main screen. */
+    val countdown: Boolean = false,
 )
 
 sealed interface EditorResult {
@@ -208,6 +210,19 @@ fun EventEditor(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     REMINDER_CHOICES.forEach { m ->
                         FilterChip(selected = d.reminderMinutes == m, onClick = { d = d.copy(reminderMinutes = m) }, label = { Text(reminderLabel(m)) })
+                    }
+                }
+
+                if (target == null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(L.t("Hitung mundur", "Countdown"))
+                            Text(
+                                L.t("Tampilkan \"⏳ N hari lagi\" di layar utama", "Show \"⏳ N days to go\" on the main screen"),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        Switch(checked = d.countdown, onCheckedChange = { d = d.copy(countdown = it) })
                     }
                 }
 

@@ -26,6 +26,8 @@ data class LocalEvent(
     val reminderMinutes: Int? = null,
     /** Dates removed from a repeating series ("delete this one only"). */
     val exceptions: List<String> = emptyList(),
+    /** Pinned as a countdown ("12 days to the wedding") on the main screen. */
+    val countdown: Boolean = false,
 ) {
     val startDate: LocalDate get() = LocalDate.parse(date)
 
@@ -36,9 +38,13 @@ data class LocalEvent(
         else r.occurrences(startDate, from, to, hijriOffset)
         return if (exceptions.isEmpty()) dates else dates.filter { it.toString() !in exceptions }
     }
+
+    /** Next date on or after [from] (within 3 years), or null when the event is over. */
+    fun nextOn(from: LocalDate, hijriOffset: Int = 0): LocalDate? =
+        occurrences(from, from.plusYears(3), hijriOffset).firstOrNull()
 }
 
-enum class EventSource { LOCAL, DEVICE }
+enum class EventSource { LOCAL, DEVICE, BIRTHDAY }
 
 /** What the UI shows, whatever the event came from. */
 data class UiEvent(
@@ -91,6 +97,12 @@ class EventStore(context: Context) {
     }
 
     fun add(e: LocalEvent) = persist(_events.value + e)
+
+    /** Adds or replaces events by id (backup restore, .ics import). */
+    fun upsertAll(list: List<LocalEvent>) {
+        val byId = list.associateBy { it.id }
+        persist(_events.value.filterNot { it.id in byId } + list)
+    }
 
     fun get(id: String): LocalEvent? = _events.value.firstOrNull { it.id == id }
 

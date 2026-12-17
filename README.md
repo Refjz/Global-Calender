@@ -3,7 +3,7 @@
 Aplikasi kalender Android yang menyesuaikan diri dengan budaya negara penggunanya.
 *"The calendar that knows where you're from."*
 
-Status: **v0.3.0**. Culture Pack tersedia untuk 🇮🇩 Indonesia, 🇯🇵 Jepang, 🇺🇸 Amerika Serikat, 🇩🇪 Jerman, 🇸🇦 Arab Saudi, plus mode umum.
+Status: **v0.4.0**. Culture Pack tersedia untuk 🇮🇩 Indonesia, 🇯🇵 Jepang, 🇺🇸 Amerika Serikat, 🇩🇪 Jerman, 🇸🇦 Arab Saudi, 🇲🇾 Malaysia, 🇵🇭 Filipina, 🇮🇳 India, plus mode umum.
 
 ## Fitur yang sudah ada
 
@@ -16,6 +16,9 @@ Status: **v0.3.0**. Culture Pack tersedia untuk 🇮🇩 Indonesia, 🇯🇵 Jep
 | Amerika Serikat | Libur federal dengan tanggal *observed*, hari peringatan (Tax Day, Mother's Day, dll.), minggu mulai Minggu, jam 12. |
 | Jerman | Libur nasional + 16 negara bagian (dipilih saat onboarding), nomor minggu (KW) di kalender, Brückentage. |
 | Arab Saudi | Tanggal Hijriah Umm al-Qura tampil utama, akhir pekan Jumat–Sabtu, Hari Pendirian, Hari Nasional, Idulfitri & Iduladha (perkiraan sampai diumumkan). |
+| Malaysia | Libur federal + Tahun Baru & Deepavali 2026–2027 (libur khusus negeri bagian belum), modul Hijriah & Ramadan. |
+| Filipina | Regular holidays + special non-working days 2026–2027 dari Proclamation No. 1006 & 1427. Idulfitri/Iduladha menyusul setelah diproklamasikan. Minggu mulai Minggu, jam 12. |
+| India | 17 libur pemerintah pusat 2027 (DoP&T, daftar Delhi); 2026 hanya hari nasional tetap. |
 | Cari jam meeting | Beberapa kota sekaligus, jam kerja 09–17 lokal, akhir pekan & tanggal merah tiap negara. Waktu terbaik bisa disimpan atau dibagikan. |
 | Agenda & cari | Daftar 90 hari ke depan; cari acara/hari libur setahun ke belakang dan ke depan. |
 | Gambar long weekend | Gambar 1080×1350 siap posting ke IG/WA dengan watermark app. |
@@ -28,7 +31,29 @@ Status: **v0.3.0**. Culture Pack tersedia untuk 🇮🇩 Indonesia, 🇯🇵 Jep
 | Pengingat | Notifikasi untuk acara di HP, tetap jalan setelah restart. Acara di Google Calendar memakai pengingat Google. |
 | Iklan | AdMob: banner di bawah kalender; interstisial saat keluar dari layar Pengaturan/Shift/Long weekend dan tiap 5 kali ganti bulan, maksimal sekali per menit. Persetujuan GDPR lewat UMP. Build debug memakai unit iklan uji Google. |
 | Widget | Tanggal hari ini di semua kalender aktif, libur berikutnya, 4 acara terdekat. Warna Material You di Android 12+. |
+| Backup & pindah HP | Pengaturan → Backup: file JSON berisi semua acara + pengaturan (negara, shift, gajian) lewat pemilih file sistem (Drive, Download, dll.), lalu Pulihkan di HP baru. Juga ekspor/impor `.ics` dari/ke Google Calendar, Outlook, iPhone. |
+| Update data libur online | Pack terbaru diambil dari `core/src/main/resources/packs/` di branch `main` (maks. tiap 12 jam, atau tombol "Cek update"). Lihat bagian *Update data libur* di bawah. |
+| Hapus iklan | Pembelian sekali lewat Google Play Billing (produk `remove_ads`), dicek ulang tiap app dibuka; refund = iklan muncul lagi. Tombol "Pulihkan pembelian". |
+| Ulang tahun | Opsional: ulang tahun dari kontak HP tampil di kalender, agenda & widget (dengan umur kalau tahunnya ada), pengingat H-1 jam 09.00. Izin kontak hanya diminta saat fitur dinyalakan. |
+| Countdown acara | Tiap acara di HP bisa dipasang "Hitung mundur": chip "⏳ Nikahan · 12 hari lagi" di layar utama (maks. 3). |
+| Widget long weekend | Widget kedua: "12 hari lagi" ke long weekend berikutnya, plus tips hari kejepit ("cuti 1 hari → libur 4 hari"). Ketuk untuk membuka daftar long weekend. |
+| Mode Ramadan | Modul keagamaan (tidak aktif otomatis) di pack ID, SA, MY: chip "Ramadan hari ke-12 · Imsak 04:28 · Buka 18:22", jadwal imsakiyah sebulan penuh yang bisa dibagikan. 77 kota (semua ibu kota provinsi RI + kota diaspora), pilih manual tanpa GPS. Metode Kemenag (20°, ihtiyat 2 menit), JAKIM, Umm al-Qura, MWL. |
 | Laporkan tanggal salah | Tombol "Salah?" di tiap hari libur membuka laporan siap kirim. |
+
+## Update data libur (tanpa update app)
+
+App mengambil `https://raw.githubusercontent.com/refjz/global-calender/main/core/src/main/resources/packs/<negara>.json` dan memakai salinan itu kalau `version`-nya lebih tinggi dari yang terpasang. Jadi untuk membetulkan tanggal (misal Idulfitri digeser, SKB cuti bersama baru):
+
+1. Edit JSON pack-nya, **naikkan `version`** (misal `2026.12.2` → `2027.1.1`; dibandingkan per angka).
+2. Jalankan `./gradlew :core:test`, lalu merge ke `main`. Dalam ≤12 jam semua pengguna v0.4.0+ dapat data baru.
+3. Kalau pack butuh fitur app yang baru (aturan libur baru, dll.), isi `minAppVersion` dengan `versionCode` app yang mendukungnya, supaya versi lama tetap memakai data lamanya.
+
+Karena `main` langsung jadi sumber data live, jangan merge perubahan pack yang belum dicek.
+
+## Persiapan rilis v0.4.0 di Play Console
+
+- **Hapus iklan**: Monetize → Products → In-app products → buat produk `remove_ads` (sekali beli), isi harga, Activate. Tanpa ini tombol Beli menampilkan "belum tersedia".
+- **Data safety**: tambahkan *Contacts* (dibaca di perangkat untuk ulang tahun, tidak dikumpulkan/dibagikan) dan *Purchase history* (lewat Google Play). Izin `READ_CONTACTS` hanya diminta saat fitur ulang tahun dinyalakan.
 
 ## Struktur
 
@@ -40,6 +65,9 @@ core/   Kotlin murni (bisa dites tanpa Android SDK)
   nlp/        parser input bahasa natural
   shift/      pola rotasi shift + hitung jam kerja
   meeting/    pencari jam meeting lintas zona waktu
+  ics/        baca/tulis iCalendar (.ics) untuk backup & impor
+  ramadan/    jadwal imsak/Subuh/Maghrib dari posisi matahari + daftar kota
+  birthday/   format tanggal ulang tahun dari kontak
   recurrence/ aturan acara berulang (termasuk Hijriah)
   detect/     tebakan negara dari sinyal perangkat
 app/    Android (Jetpack Compose, Material 3, widget)

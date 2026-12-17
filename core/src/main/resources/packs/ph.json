@@ -1,0 +1,384 @@
+{
+  "country": "PH",
+  "version": "2026.12.1",
+  "minAppVersion": 6,
+  "name": {
+    "fil": "Pilipinas",
+    "en": "Philippines",
+    "id": "Filipina"
+  },
+  "defaults": {
+    "weekStart": "sunday",
+    "clock": "12h",
+    "weekend": [
+      "sat",
+      "sun"
+    ],
+    "dateOrder": "mdy"
+  },
+  "modules": [
+    {
+      "id": "public_holidays",
+      "default": true,
+      "name": {
+        "fil": "Mga pista opisyal",
+        "en": "Regular holidays & special non-working days",
+        "id": "Libur reguler & hari libur khusus"
+      },
+      "description": {
+        "en": "From the yearly Proclamation; Eid dates are added once proclaimed",
+        "id": "Dari Proklamasi tahunan; tanggal Idulfitri/Iduladha ditambahkan setelah diumumkan"
+      }
+    },
+    {
+      "id": "long_weekend_finder",
+      "default": true,
+      "name": {
+        "en": "Long weekend finder",
+        "id": "Pencari long weekend"
+      },
+      "description": {
+        "en": "Find long weekends and bridge days",
+        "id": "Cari libur panjang dan hari kejepit"
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2026-01-01",
+      "name": {
+        "fil": "Bagong Taon",
+        "en": "New Year's Day",
+        "id": "Tahun Baru"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-02-17",
+      "name": {
+        "fil": "Bagong Taon ng mga Tsino",
+        "en": "Chinese New Year (special)",
+        "id": "Tahun Baru Imlek (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-04-02",
+      "name": {
+        "fil": "Huwebes Santo",
+        "en": "Maundy Thursday",
+        "id": "Kamis Putih"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-04-03",
+      "name": {
+        "fil": "Biyernes Santo",
+        "en": "Good Friday",
+        "id": "Jumat Agung"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-04-04",
+      "name": {
+        "fil": "Sabado de Gloria",
+        "en": "Black Saturday (special)",
+        "id": "Sabtu Suci (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-04-09",
+      "name": {
+        "fil": "Araw ng Kagitingan",
+        "en": "Day of Valor",
+        "id": "Hari Keberanian"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-05-01",
+      "name": {
+        "fil": "Araw ng Paggawa",
+        "en": "Labor Day",
+        "id": "Hari Buruh"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-06-12",
+      "name": {
+        "fil": "Araw ng Kalayaan",
+        "en": "Independence Day",
+        "id": "Hari Kemerdekaan"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-08-21",
+      "name": {
+        "fil": "Araw ng Kabayanihan ni Ninoy Aquino",
+        "en": "Ninoy Aquino Day (special)",
+        "id": "Hari Ninoy Aquino (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-08-31",
+      "name": {
+        "fil": "Araw ng mga Bayani",
+        "en": "National Heroes Day",
+        "id": "Hari Pahlawan Nasional"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-11-01",
+      "name": {
+        "fil": "Araw ng mga Santo",
+        "en": "All Saints' Day (special)",
+        "id": "Hari Semua Orang Kudus (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-11-02",
+      "name": {
+        "fil": "Araw ng mga Kaluluwa",
+        "en": "All Souls' Day (special)",
+        "id": "Hari Arwah (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-11-30",
+      "name": {
+        "fil": "Araw ni Bonifacio",
+        "en": "Bonifacio Day",
+        "id": "Hari Bonifacio"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-12-08",
+      "name": {
+        "fil": "Kapistahan ng Immaculada Concepcion",
+        "en": "Immaculate Conception (special)",
+        "id": "Maria Dikandung Tanpa Noda (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-12-24",
+      "name": {
+        "fil": "Bisperas ng Pasko",
+        "en": "Christmas Eve (special)",
+        "id": "Malam Natal (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-12-25",
+      "name": {
+        "fil": "Araw ng Pasko",
+        "en": "Christmas Day",
+        "id": "Natal"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-12-30",
+      "name": {
+        "fil": "Araw ni Rizal",
+        "en": "Rizal Day",
+        "id": "Hari Rizal"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-12-31",
+      "name": {
+        "fil": "Huling Araw ng Taon",
+        "en": "Last Day of the Year (special)",
+        "id": "Akhir tahun (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-01-01",
+      "name": {
+        "fil": "Bagong Taon",
+        "en": "New Year's Day",
+        "id": "Tahun Baru"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-02-06",
+      "name": {
+        "fil": "Bagong Taon ng mga Tsino",
+        "en": "Chinese New Year (special)",
+        "id": "Tahun Baru Imlek (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-03-25",
+      "name": {
+        "fil": "Huwebes Santo",
+        "en": "Maundy Thursday",
+        "id": "Kamis Putih"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-03-26",
+      "name": {
+        "fil": "Biyernes Santo",
+        "en": "Good Friday",
+        "id": "Jumat Agung"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-03-27",
+      "name": {
+        "fil": "Sabado de Gloria",
+        "en": "Black Saturday (special)",
+        "id": "Sabtu Suci (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-04-09",
+      "name": {
+        "fil": "Araw ng Kagitingan",
+        "en": "Day of Valor",
+        "id": "Hari Keberanian"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-01",
+      "name": {
+        "fil": "Araw ng Paggawa",
+        "en": "Labor Day",
+        "id": "Hari Buruh"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-06-12",
+      "name": {
+        "fil": "Araw ng Kalayaan",
+        "en": "Independence Day",
+        "id": "Hari Kemerdekaan"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-08-21",
+      "name": {
+        "fil": "Araw ng Kabayanihan ni Ninoy Aquino",
+        "en": "Ninoy Aquino Day (special)",
+        "id": "Hari Ninoy Aquino (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-08-30",
+      "name": {
+        "fil": "Araw ng mga Bayani",
+        "en": "National Heroes Day",
+        "id": "Hari Pahlawan Nasional"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-11-01",
+      "name": {
+        "fil": "Araw ng mga Santo",
+        "en": "All Saints' Day (special)",
+        "id": "Hari Semua Orang Kudus (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-11-02",
+      "name": {
+        "fil": "Araw ng mga Kaluluwa",
+        "en": "All Souls' Day (special)",
+        "id": "Hari Arwah (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-11-30",
+      "name": {
+        "fil": "Araw ni Bonifacio",
+        "en": "Bonifacio Day",
+        "id": "Hari Bonifacio"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-12-08",
+      "name": {
+        "fil": "Kapistahan ng Immaculada Concepcion",
+        "en": "Immaculate Conception (special)",
+        "id": "Maria Dikandung Tanpa Noda (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-12-24",
+      "name": {
+        "fil": "Bisperas ng Pasko",
+        "en": "Christmas Eve (special)",
+        "id": "Malam Natal (khusus)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-12-25",
+      "name": {
+        "fil": "Araw ng Pasko",
+        "en": "Christmas Day",
+        "id": "Natal"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-12-30",
+      "name": {
+        "fil": "Araw ni Rizal",
+        "en": "Rizal Day",
+        "id": "Hari Rizal"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-12-31",
+      "name": {
+        "fil": "Huling Araw ng Taon",
+        "en": "Last Day of the Year (special)",
+        "id": "Akhir tahun (khusus)"
+      },
+      "type": "public"
+    }
+  ],
+  "verifiedYears": [
+    2026,
+    2027
+  ],
+  "sources": [
+    "Proclamation No. 1006, s. 2025 (holidays 2026)",
+    "Proclamation No. 1427, s. 2026 (holidays 2027)"
+  ],
+  "note": {
+    "en": "Eid'l Fitr and Eid'l Adha are proclaimed separately each year and are not shown until then. Special non-working days are shown as days off.",
+    "id": "Idulfitri dan Iduladha diumumkan terpisah tiap tahun, jadi belum tampil sampai ada proklamasi. Hari libur khusus (special non-working) ditampilkan sebagai hari libur."
+  }
+}

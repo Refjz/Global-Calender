@@ -1,23 +1,30 @@
 package app.kalenderglobal
 
 import android.app.Application
-import app.kalenderglobal.reminders.ReminderScheduler
-import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
+import app.kalenderglobal.billing.Premium
 import app.kalenderglobal.core.pack.BundledPacks
+import app.kalenderglobal.data.BirthdayStore
 import app.kalenderglobal.data.CalendarEngine
 import app.kalenderglobal.data.DeviceCalendar
 import app.kalenderglobal.data.EventStore
+import app.kalenderglobal.data.LocalEvent
 import app.kalenderglobal.data.PackRepository
 import app.kalenderglobal.data.SettingsStore
+import app.kalenderglobal.reminders.ReminderScheduler
+import app.kalenderglobal.widget.Widgets
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class KalenderApp : Application() {
     lateinit var settings: SettingsStore
     lateinit var events: EventStore
     lateinit var packs: PackRepository
     lateinit var deviceCalendar: DeviceCalendar
+    lateinit var birthdays: BirthdayStore
 
     override fun onCreate() {
         super.onCreate()
@@ -25,13 +32,20 @@ class KalenderApp : Application() {
         events = EventStore(this)
         packs = PackRepository(this)
         deviceCalendar = DeviceCalendar(this)
+        birthdays = BirthdayStore(this)
+        Premium.init(this)
         ReminderScheduler.ensureChannel(this)
         ReminderScheduler.reschedule(this)
-        // Keep the reminder alarm and widget in step with every event or settings change.
-        MainScope().launch {
-            combine(events.events, settings.state) { _, _ -> }.drop(1).collect {
+        val scope = MainScope()
+        // Contacts are read again whenever the feature is switched on or off.
+        scope.launch {
+            settings.state.map { it.birthdays }.distinctUntilChanged().collect { birthdays.reload(it) }
+        }
+        // Keep the reminder alarm and widgets in step with every event, settings, pack or birthday change.
+        scope.launch {
+            combine(events.events, settings.state, packs.packs, birthdays.list) { _, _, _, _ -> }.drop(1).collect {
                 ReminderScheduler.reschedule(this@KalenderApp)
-                app.kalenderglobal.widget.AgendaWidget.refreshAll(this@KalenderApp)
+                Widgets.refreshAll(this@KalenderApp)
             }
         }
     }
@@ -41,4 +55,10 @@ class KalenderApp : Application() {
         settings.state.value,
         packs.pack(BundledPacks.GENERIC),
     )
+
+    /** Events that can ring a reminder: the user's own plus contact birthdays (day before) when switched on. */
+    fun reminderEvents(): List<LocalEvent> {
+        val s = settings.state.value
+        return events.events.value + if (s.birthdays && s.birthdayReminder) birthdays.reminderEvents() else emptyList()
+    }
 }

@@ -106,7 +106,11 @@ import app.kalenderglobal.ui.flag
 import app.kalenderglobal.ui.formatTime
 import app.kalenderglobal.ui.reportWrongDate
 import app.kalenderglobal.ui.theme.holidayColor
-import app.kalenderglobal.widget.AgendaWidget
+import app.kalenderglobal.widget.Widgets
+import app.kalenderglobal.data.BirthdayStore
+import app.kalenderglobal.ui.ramadan.ramadanSummary
+import androidx.compose.material.icons.filled.NightsStay
+import android.provider.ContactsContract
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
@@ -130,6 +134,7 @@ fun MonthScreen(
     onOpenShift: () -> Unit,
     onOpenAgenda: () -> Unit,
     onOpenMeeting: () -> Unit,
+    onOpenRamadan: () -> Unit,
     jumpTo: LocalDate? = null,
     onJumped: () -> Unit = {},
 ) {
@@ -167,8 +172,10 @@ fun MonthScreen(
             withContext(Dispatchers.IO) { app.deviceCalendar.events(gridStart, gridEnd) }
         } else emptyList()
     }
-    val eventsByDate = remember(localEvents, deviceEvents, gridStart, engine.settings.hijriOffset) {
-        (localEvents.expand(gridStart, gridEnd, engine.settings.hijriOffset) + deviceEvents)
+    val birthdayList by app.birthdays.list.collectAsState()
+    val eventsByDate = remember(localEvents, deviceEvents, birthdayList, gridStart, engine.settings.hijriOffset, engine.settings.birthdays) {
+        val birthdays = if (engine.settings.birthdays) app.birthdays.events(gridStart, gridEnd) else emptyList()
+        (localEvents.expand(gridStart, gridEnd, engine.settings.hijriOffset) + deviceEvents + birthdays)
             .groupBy { it.date }
             .mapValues { (_, v) -> v.sortedWith(compareBy({ it.start != null }, { it.start })) }
     }
@@ -219,6 +226,13 @@ fun MonthScreen(
                                     text = { Text(L.longWeekends) },
                                     leadingIcon = { Icon(Icons.Default.BeachAccess, null) },
                                     onClick = { menu = false; onOpenLongWeekends() },
+                                )
+                            }
+                            if (engine.ramadanOn) {
+                                DropdownMenuItem(
+                                    text = { Text(L.t("Jadwal Ramadan", "Ramadan times")) },
+                                    leadingIcon = { Icon(Icons.Default.NightsStay, null) },
+                                    onClick = { menu = false; onOpenRamadan() },
                                 )
                             }
                             DropdownMenuItem(
@@ -288,10 +302,40 @@ fun MonthScreen(
                     onSwipe = { dir -> goTo(month.plusMonths(dir.toLong())) },
                 )
             }
-            if (engine.paydayOn) {
+            val countdowns = localEvents.filter { it.countdown }
+                .mapNotNull { e -> e.nextOn(today, engine.settings.hijriOffset)?.let { e to it } }
+                .sortedBy { it.second }
+                .take(3)
+            val ramadanLine = if (engine.ramadanOn) ramadanSummary(engine, today) else null
+            if (engine.paydayOn || countdowns.isNotEmpty() || ramadanLine != null) {
                 item {
-                    val n = engine.daysUntilPayday(today)
-                    AssistChip(onClick = onOpenSettings, label = { Text("💰 " + L.paydayIn(n)) }, modifier = Modifier.padding(horizontal = 16.dp))
+                    FlowRow(
+                        Modifier.padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (engine.paydayOn) {
+                            val n = engine.daysUntilPayday(today)
+                            AssistChip(onClick = onOpenSettings, label = { Text("💰 " + L.paydayIn(n)) })
+                        }
+                        ramadanLine?.let { AssistChip(onClick = onOpenRamadan, label = { Text(it) }) }
+                        countdowns.forEach { (e, d) ->
+                            val n = java.time.temporal.ChronoUnit.DAYS.between(today, d)
+                            AssistChip(
+                                onClick = { selectedText = d.toString(); goTo(YearMonth.from(d)) },
+                                label = {
+                                    Text(
+                                        "⏳ " + e.title + " · " + when (n) {
+                                            0L -> L.t("hari ini!", "today!")
+                                            1L -> L.t("besok", "tomorrow")
+                                            else -> L.t("$n hari lagi", "in $n days")
+                                        },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                            )
+                        }
+                    }
                 }
             }
             item {
@@ -373,7 +417,17 @@ fun MonthScreen(
                                 le.title, le.startDate,
                                 le.start?.let(LocalTime::parse), le.end?.let(LocalTime::parse),
                                 le.recurrence, le.reminderMinutes, localId = le.id, occurrence = e.date,
+                                countdown = le.countdown,
                             )
+                        }
+                    } else if (e.source == EventSource.BIRTHDAY) {
+                        // Contact birthday: open the contact.
+                        BirthdayStore.contactId(e)?.let { cid ->
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, cid)),
+                                )
+                            }
                         }
                     } else {
                         // Device / Google Calendar event: open it in the calendar app.
@@ -414,6 +468,7 @@ fun MonthScreen(
                                 recurrence = x.recurrence,
                                 reminderMinutes = x.reminderMinutes,
                                 exceptions = existing?.exceptions.orEmpty(),
+                                countdown = x.countdown,
                             )
                             if (existing != null) app.events.update(ev) else app.events.add(ev)
                             if (x.reminderMinutes != null && Build.VERSION.SDK_INT >= 33) {
@@ -432,7 +487,7 @@ fun MonthScreen(
                     is EditorResult.DeleteOne -> d.localId?.let { app.events.skipOccurrence(it, result.date) }
                 }
                 draft = null
-                AgendaWidget.refreshAll(context)
+                Widgets.refreshAll(context)
             },
         )
     }

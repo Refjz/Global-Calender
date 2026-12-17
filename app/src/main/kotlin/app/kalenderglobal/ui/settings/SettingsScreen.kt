@@ -40,12 +40,73 @@ import app.kalenderglobal.data.CalendarEngine
 import app.kalenderglobal.data.L
 import app.kalenderglobal.ui.flag
 import app.kalenderglobal.ui.onboarding.ModuleCard
+import app.kalenderglobal.billing.Premium
+import app.kalenderglobal.data.Backup
+import app.kalenderglobal.data.PackRepository
+import android.widget.Toast
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit) {
     val s by app.settings.state.collectAsState()
     val lang = L.lang
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    fun toast(msg: String) = Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+
+    // Backup & restore through the system file picker (Drive, Downloads, USB…): no extra permission needed.
+    val exportJson = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openOutputStream(uri)!!.use { it.write(Backup.exportJson(app).toByteArray()) } }.isSuccess
+            }
+            toast(if (ok) L.t("Backup tersimpan. Simpan file ini di Drive atau kirim ke HP baru.", "Backup saved. Keep it in Drive or send it to your new phone.") else L.t("Gagal menyimpan backup.", "Couldn't save the backup."))
+        }
+    }
+    val importJson = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val n = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
+            }?.let { text -> runCatching { Backup.importJson(app, text) }.getOrNull() }
+            toast(if (n != null) L.t("Dipulihkan: $n acara + pengaturan.", "Restored $n events and your settings.") else L.t("File ini bukan backup Kalender Global.", "This isn't a Kalender Global backup."))
+        }
+    }
+    val exportIcs = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/calendar")) { uri ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openOutputStream(uri)!!.use { it.write(Backup.exportIcs(app).toByteArray()) } }.isSuccess
+            }
+            toast(if (ok) L.t("File .ics tersimpan. Bisa dibuka di Google Calendar, Outlook, atau iPhone.", "Saved. Open the .ics in Google Calendar, Outlook or on an iPhone.") else L.t("Gagal menyimpan.", "Couldn't save."))
+        }
+    }
+    val importIcs = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val n = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
+            }?.let { text -> runCatching { Backup.importIcs(app, text) }.getOrNull() }
+            toast(if (n != null && n > 0) L.t("$n acara ditambahkan.", "$n events added.") else L.t("Tidak ada acara yang bisa dibaca di file ini.", "No events found in this file."))
+        }
+    }
+    val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) app.settings.update { it.copy(birthdays = true) }
+    }
+    val lastChecked by app.packs.lastChecked.collectAsState()
+    var checking by remember { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
         if (res.values.all { it }) {
             app.settings.update { it.copy(deviceSync = true, targetCalendarId = app.deviceCalendar.calendars().firstOrNull { c -> c.writable }?.id) }
@@ -62,6 +123,33 @@ fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit)
             Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val activity = LocalContext.current as? android.app.Activity
+            Card(Modifier.padding(bottom = 4.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (Premium.active) {
+                        Text(L.t("✓ Bebas iklan", "✓ Ad-free"), style = MaterialTheme.typography.titleMedium)
+                        Text(L.t("Makasih udah dukung Kalender Global!", "Thanks for supporting Kalender Global!"), style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        Text(L.t("Hapus iklan", "Remove ads"), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            L.t("Bayar sekali, bebas iklan selamanya di semua HP dengan akun Google yang sama.", "Pay once, no ads forever on every phone with the same Google account."),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = {
+                                if (activity == null || !Premium.buy(activity)) {
+                                    toast(L.t("Pembelian belum tersedia. Coba lagi nanti.", "Purchase isn't available right now. Try again later."))
+                                }
+                            }) { Text(Premium.price?.let { L.t("Beli · $it", "Buy · $it") } ?: L.t("Beli", "Buy")) }
+                            TextButton(onClick = {
+                                Premium.refresh()
+                                toast(L.t("Mengecek pembelian…", "Checking purchases…"))
+                            }) { Text(L.t("Pulihkan pembelian", "Restore purchase")) }
+                        }
+                    }
+                }
+            }
+
             Text(L.countries, style = MaterialTheme.typography.titleMedium)
             s.countries.forEach { c ->
                 ModuleCard(
@@ -154,16 +242,80 @@ fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit)
                     }
                 })
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(L.t("Ulang tahun dari kontak", "Birthdays from contacts"), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        L.t("Dibaca langsung dari kontak HP, tidak disalin ke mana pun.", "Read from your phone's contacts; never copied anywhere."),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Switch(checked = s.birthdays, onCheckedChange = { on ->
+                    if (on && !app.birthdays.hasPermission()) contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+                    else app.settings.update { it.copy(birthdays = on) }
+                })
+            }
+            if (s.birthdays) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(L.t("Ingatkan sehari sebelumnya", "Remind me the day before"), Modifier.weight(1f))
+                    Switch(checked = s.birthdayReminder, onCheckedChange = { on -> app.settings.update { it.copy(birthdayReminder = on) } })
+                }
+            }
+            HorizontalDivider()
+
+            Text(L.t("Backup & pindah HP", "Backup & moving phones"), style = MaterialTheme.typography.titleMedium)
+            Text(
+                L.t(
+                    "Backup berisi semua acara di HP ini plus pengaturan (negara, shift, gajian). Pulihkan di HP baru.",
+                    "The backup holds every event on this phone plus your settings (countries, shifts, payday). Restore it on your new phone.",
+                ),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            val stamp = LocalDate.now().toString()
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { exportJson.launch("kalender-global-backup-$stamp.json") }) { Text(L.t("Buat backup", "Back up")) }
+                OutlinedButton(onClick = { importJson.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) {
+                    Text(L.t("Pulihkan", "Restore"))
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { exportIcs.launch("kalender-global-$stamp.ics") }) { Text(L.t("Ekspor .ics", "Export .ics")) }
+                OutlinedButton(onClick = { importIcs.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/octet-stream", "text/plain")) }) {
+                    Text(L.t("Impor .ics", "Import .ics"))
+                }
+            }
             HorizontalDivider()
 
             Text(L.dataSources, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (lastChecked == 0L) L.t("Belum pernah cek update.", "Never checked for updates.")
+                    else L.t("Terakhir dicek: ", "Last checked: ") + Instant.ofEpochMilli(lastChecked).atZone(ZoneId.systemDefault())
+                        .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                TextButton(enabled = !checking, onClick = {
+                    checking = true
+                    scope.launch {
+                        val r = app.packs.refresh(s.countries, force = true)
+                        checking = false
+                        toast(
+                            when (r) {
+                                PackRepository.RefreshResult.UPDATED -> L.t("Data libur diperbarui ✓", "Holiday data updated ✓")
+                                PackRepository.RefreshResult.UP_TO_DATE -> L.t("Data libur sudah terbaru.", "Holiday data is up to date.")
+                                else -> L.t("Gagal cek. Pastikan ada internet.", "Couldn't check. Are you online?")
+                            },
+                        )
+                    }
+                }) { Text(if (checking) L.t("Mengecek…", "Checking…") else L.t("Cek update", "Check now")) }
+            }
             s.countries.map(app.packs::pack).forEach { p ->
                 Text("${flag(p.country)} ${p.displayName(lang)} · v${p.version}", style = MaterialTheme.typography.labelLarge)
                 if (p.verifiedYears.isNotEmpty()) Text(L.verified + ": " + p.verifiedYears.joinToString(), style = MaterialTheme.typography.bodySmall)
                 p.sources.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
                 (p.note[lang] ?: p.note["en"])?.let { Text("ℹ️ $it", style = MaterialTheme.typography.bodySmall) }
             }
-            val activity = LocalContext.current as? android.app.Activity
             if (activity != null && Ads.privacyOptionsRequired(activity)) {
                 TextButton(onClick = { Ads.showPrivacyOptions(activity) }) {
                     Text(L.t("Pilihan privasi iklan", "Ad privacy choices"))

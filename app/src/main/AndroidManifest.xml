@@ -10,6 +10,8 @@
     <!-- Event reminders. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Birthdays from contacts; only asked when the user switches the feature on. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
 
     <application
         android:name=".KalenderApp"
@@ -69,6 +71,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/agenda_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.LongWeekendWidget"
+            android:exported="false"
+            android:label="@string/lw_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/long_weekend_widget_info" />
         </receiver>
     </application>
 </manifest>

@@ -1,0 +1,247 @@
+{
+  "country": "IN",
+  "version": "2026.12.1",
+  "minAppVersion": 6,
+  "name": {
+    "hi": "भारत",
+    "en": "India",
+    "id": "India"
+  },
+  "defaults": {
+    "weekStart": "sunday",
+    "clock": "12h",
+    "weekend": [
+      "sat",
+      "sun"
+    ],
+    "dateOrder": "dmy"
+  },
+  "modules": [
+    {
+      "id": "public_holidays",
+      "default": true,
+      "name": {
+        "hi": "राजपत्रित अवकाश",
+        "en": "Gazetted holidays",
+        "id": "Libur resmi (gazetted)"
+      },
+      "description": {
+        "en": "The 17 central government holidays (Delhi list); states add their own",
+        "id": "17 libur pemerintah pusat (daftar Delhi); tiap negara bagian punya tambahan sendiri"
+      }
+    },
+    {
+      "id": "long_weekend_finder",
+      "default": true,
+      "name": {
+        "en": "Long weekend finder",
+        "id": "Pencari long weekend"
+      },
+      "description": {
+        "en": "Find long weekends and bridge days",
+        "id": "Cari libur panjang dan hari kejepit"
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2026-01-26",
+      "name": {
+        "hi": "गणतंत्र दिवस",
+        "en": "Republic Day",
+        "id": "Hari Republik"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-08-15",
+      "name": {
+        "hi": "स्वतंत्रता दिवस",
+        "en": "Independence Day",
+        "id": "Hari Kemerdekaan"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-10-02",
+      "name": {
+        "hi": "गांधी जयंती",
+        "en": "Mahatma Gandhi's Birthday",
+        "id": "Hari lahir Mahatma Gandhi"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-12-25",
+      "name": {
+        "hi": "क्रिसमस",
+        "en": "Christmas Day",
+        "id": "Natal"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-01-26",
+      "name": {
+        "hi": "गणतंत्र दिवस",
+        "en": "Republic Day",
+        "id": "Hari Republik"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-03-10",
+      "name": {
+        "hi": "ईद-उल-फ़ित्र",
+        "en": "Id-ul-Fitr",
+        "id": "Idulfitri"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-03-23",
+      "name": {
+        "hi": "होली",
+        "en": "Holi",
+        "id": "Holi"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-03-26",
+      "name": {
+        "hi": "गुड फ्राइडे",
+        "en": "Good Friday",
+        "id": "Jumat Agung"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-04-15",
+      "name": {
+        "hi": "राम नवमी",
+        "en": "Ram Navami",
+        "id": "Ram Navami"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-04-19",
+      "name": {
+        "hi": "महावीर जयंती",
+        "en": "Mahavir Jayanti",
+        "id": "Mahavir Jayanti"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-17",
+      "name": {
+        "hi": "ईद-उल-ज़ुहा (बकरीद)",
+        "en": "Id-ul-Zuha (Bakrid)",
+        "id": "Iduladha"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-20",
+      "name": {
+        "hi": "बुद्ध पूर्णिमा",
+        "en": "Buddha Purnima",
+        "id": "Waisak"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-06-16",
+      "name": {
+        "hi": "मुहर्रम",
+        "en": "Muharram",
+        "id": "Muharram (Asyura)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-08-15",
+      "name": {
+        "hi": "स्वतंत्रता दिवस",
+        "en": "Independence Day",
+        "id": "Hari Kemerdekaan"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-08-15",
+      "name": {
+        "hi": "मिलाद-उन-नबी",
+        "en": "Milad-un-Nabi",
+        "id": "Maulid Nabi"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-08-25",
+      "name": {
+        "hi": "जन्माष्टमी",
+        "en": "Janmashtami",
+        "id": "Janmashtami"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-10-02",
+      "name": {
+        "hi": "गांधी जयंती",
+        "en": "Mahatma Gandhi's Birthday",
+        "id": "Hari lahir Mahatma Gandhi"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-10-09",
+      "name": {
+        "hi": "दशहरा",
+        "en": "Dussehra",
+        "id": "Dussehra"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-10-29",
+      "name": {
+        "hi": "दीपावली",
+        "en": "Diwali",
+        "id": "Diwali"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-11-14",
+      "name": {
+        "hi": "गुरु नानक जयंती",
+        "en": "Guru Nanak's Birthday",
+        "id": "Hari lahir Guru Nanak"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-12-25",
+      "name": {
+        "hi": "क्रिसमस",
+        "en": "Christmas Day",
+        "id": "Natal"
+      },
+      "type": "public"
+    }
+  ],
+  "verifiedYears": [
+    2027
+  ],
+  "sources": [
+    "DoP&T O.M. F. No. 12/2/2023-JCA (16 July 2026): gazetted holidays 2027"
+  ],
+  "note": {
+    "en": "Festival dates follow the lunar calendar and Id/Muharram dates can shift with moon sighting. For 2026 only the fixed national days are listed.",
+    "id": "Tanggal festival mengikuti kalender lunar; Id dan Muharram bisa bergeser sesuai rukyat. Untuk 2026 hanya hari nasional tetap yang dicantumkan."
+  }
+}

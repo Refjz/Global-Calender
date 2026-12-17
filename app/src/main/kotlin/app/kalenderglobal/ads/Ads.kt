@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.viewinterop.AndroidView
 import app.kalenderglobal.BuildConfig
+import app.kalenderglobal.billing.Premium
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
@@ -29,6 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * most once a minute and never in the first 30 s, on launch, or while
  * an event is being edited. Consent (GDPR/EEA) is asked through Google's UMP
  * before any ad request. Debug builds use Google's test ad units.
+ * Nothing is shown once the user bought "remove ads" ([Premium]).
  */
 object Ads {
     private const val BANNER_ID = "ca-app-pub-3600682937462293/3266469654"
@@ -80,7 +82,7 @@ object Ads {
     }
 
     private fun loadInterstitial(context: Context) {
-        if (!INTERSTITIAL_ENABLED || interstitial != null) return
+        if (!INTERSTITIAL_ENABLED || interstitial != null || Premium.active) return
         InterstitialAd.load(
             context, interstitialId, AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
@@ -92,7 +94,7 @@ object Ads {
 
     /** At a natural pause; shows only if loaded and the frequency cap allows. */
     fun maybeShowInterstitial(activity: Activity) {
-        if (!INTERSTITIAL_ENABLED || !canShow) return
+        if (!INTERSTITIAL_ENABLED || !canShow || Premium.active) return
         val now = SystemClock.elapsedRealtime()
         if (now - sessionStart < NO_INTERSTITIAL_FIRST_MS) return
         if (lastInterstitialAt != 0L && now - lastInterstitialAt < INTERSTITIAL_MIN_GAP_MS) return
@@ -120,7 +122,7 @@ object Ads {
 
     @Composable
     fun Banner(modifier: Modifier = Modifier) {
-        if (!canShow) return
+        if (!canShow || Premium.active) return
         val widthDp = LocalConfiguration.current.screenWidthDp
         AndroidView(
             modifier = modifier.fillMaxWidth(),

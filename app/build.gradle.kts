@@ -27,10 +27,15 @@ android {
         applicationId = "app.kalenderglobal"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.3.1"
-        // Where updated Culture Packs are fetched from. Empty = bundled packs only.
-        buildConfigField("String", "PACK_BASE_URL", "\"\"")
+        versionCode = 6
+        versionName = "0.4.0"
+        // Where updated Culture Packs are fetched from: the pack files on the main branch.
+        // Bump a pack's "version" and merge to main to ship corrected holidays to every user.
+        // Empty = bundled packs only.
+        buildConfigField(
+            "String", "PACK_BASE_URL",
+            "\"https://raw.githubusercontent.com/refjz/global-calender/main/core/src/main/resources/packs\"",
+        )
     }
 
     signingConfigs {
@@ -87,6 +92,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.play.services.ads)
     implementation(libs.ump)
+    implementation(libs.play.billing)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
 }

@@ -25,6 +25,12 @@ data class AppSettings(
     val showShiftInCalendar: Boolean = true,
     /** Time zones saved in the meeting planner. */
     val meetingZones: List<String> = emptyList(),
+    /** Show birthdays from the phone's contacts. */
+    val birthdays: Boolean = false,
+    /** Notify the day before a contact's birthday. */
+    val birthdayReminder: Boolean = true,
+    /** City for Ramadan imsak/iftar times (see core Cities); null = default for the main country. */
+    val ramadanCity: String? = null,
 ) {
     val countries: List<String> get() = (listOf(primaryCountry) + extraCountries).distinct()
 
@@ -43,7 +49,7 @@ data class AppSettings(
 
 /** Small settings store on SharedPreferences; everything stays on the device. */
 class SettingsStore(context: Context) {
-    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    internal val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(read())
     val state: StateFlow<AppSettings> = _state.asStateFlow()
 
@@ -60,7 +66,15 @@ class SettingsStore(context: Context) {
         shift = prefs.getString("shift", null)?.let { runCatching { ShiftRotation.fromJson(it) }.getOrNull() },
         showShiftInCalendar = prefs.getBoolean("showShift", true),
         meetingZones = prefs.getString("meetingZones", "").orEmpty().split(',').filter { it.isNotBlank() },
+        birthdays = prefs.getBoolean("birthdays", false),
+        birthdayReminder = prefs.getBoolean("birthdayReminder", true),
+        ramadanCity = prefs.getString("ramadanCity", null),
     )
+
+    /** Re-reads everything after a backup was restored into the preferences. */
+    fun reload() {
+        _state.value = read()
+    }
 
     fun update(block: (AppSettings) -> AppSettings) {
         val s = block(_state.value)
@@ -77,6 +91,9 @@ class SettingsStore(context: Context) {
             .putString("shift", s.shift?.toJson())
             .putBoolean("showShift", s.showShiftInCalendar)
             .putString("meetingZones", s.meetingZones.joinToString(","))
+            .putBoolean("birthdays", s.birthdays)
+            .putBoolean("birthdayReminder", s.birthdayReminder)
+            .putString("ramadanCity", s.ramadanCity)
             .apply()
         _state.value = s
     }
