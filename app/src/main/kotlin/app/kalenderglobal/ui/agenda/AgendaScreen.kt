@@ -75,9 +75,11 @@ fun AgendaScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit, o
         device = if (engine.settings.deviceSync) withContext(Dispatchers.IO) { app.deviceCalendar.events(from, to) } else emptyList()
     }
 
-    val rows = remember(local, device, query, engine) {
+    val birthdayList by app.birthdays.list.collectAsState()
+    val rows = remember(local, device, birthdayList, query, engine) {
         val q = query.trim().lowercase()
-        val events = (local.expand(from, to, engine.settings.hijriOffset) + device)
+        val birthdays = if (engine.settings.birthdays) app.birthdays.events(from, to) else emptyList()
+        val events = (local.expand(from, to, engine.settings.hijriOffset) + device + birthdays)
             .filter { q.isEmpty() || it.title.lowercase().contains(q) }
             .groupBy { it.date }
         val holidays = (from.year..to.year).flatMap { engine.holidaysOfYear(it).values.flatten() }

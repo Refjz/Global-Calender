@@ -1,6 +1,6 @@
 {
   "country": "SA",
-  "version": "2026.12.1",
+  "version": "2026.12.2",
   "name": {
     "ar": "السعودية",
     "en": "Saudi Arabia",
@@ -52,6 +52,20 @@
       },
       "description": {
         "en": "Breaks around Eid and national days"
+      }
+    },
+    {
+      "id": "ramadan",
+      "default": false,
+      "religious": true,
+      "name": {
+        "id": "Mode Ramadan",
+        "en": "Ramadan mode",
+        "ar": "وضع رمضان"
+      },
+      "description": {
+        "id": "Jadwal imsak & buka puasa untuk kotamu",
+        "en": "Imsak and iftar times for your city"
       }
     }
   ],

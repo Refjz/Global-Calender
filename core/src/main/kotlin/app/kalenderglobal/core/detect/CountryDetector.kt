@@ -23,6 +23,7 @@ object CountryDetector {
     private val TIME_ZONES = mapOf(
         "Asia/Jakarta" to "ID", "Asia/Pontianak" to "ID", "Asia/Makassar" to "ID", "Asia/Jayapura" to "ID",
         "Asia/Tokyo" to "JP",
+        "Asia/Kuala_Lumpur" to "MY", "Asia/Kuching" to "MY", "Asia/Manila" to "PH", "Asia/Calcutta" to "IN",
         "Asia/Seoul" to "KR", "Asia/Shanghai" to "CN", "Asia/Kolkata" to "IN", "Asia/Riyadh" to "SA",
         "Asia/Jerusalem" to "IL", "Asia/Tehran" to "IR", "Asia/Bangkok" to "TH", "Africa/Addis_Ababa" to "ET",
         "Europe/Berlin" to "DE", "Europe/Busingen" to "DE",

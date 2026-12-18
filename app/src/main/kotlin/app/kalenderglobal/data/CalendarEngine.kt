@@ -7,6 +7,8 @@ import app.kalenderglobal.core.holidays.Holiday
 import app.kalenderglobal.core.holidays.LongWeekend
 import app.kalenderglobal.core.holidays.LongWeekendFinder
 import app.kalenderglobal.core.pack.CulturePack
+import app.kalenderglobal.core.ramadan.Cities
+import app.kalenderglobal.core.ramadan.City
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -52,6 +54,14 @@ class CalendarEngine(
     val longWeekendsOn: Boolean = settings.isOn(settings.primaryCountry, "long_weekend_finder")
     val showWeekNumbers: Boolean = settings.countries.any { settings.isOn(it, "week_numbers") }
     val paydayOn: Boolean = settings.isOn(settings.primaryCountry, "payday_countdown")
+    val ramadanOn: Boolean = settings.countries.any { settings.isOn(it, "ramadan") }
+
+    /** City for imsak/iftar times: the user's pick, else the main country's capital, else Jakarta. */
+    val ramadanCity: City
+        get() = Cities.byId(settings.ramadanCity)
+            ?: Cities.defaultFor(settings.primaryCountry)
+            ?: settings.countries.firstNotNullOfOrNull { Cities.defaultFor(it) }
+            ?: Cities.byId("id-jakarta")!!
 
     fun longWeekends(year: Int): List<LongWeekend> {
         val hs = (holidaysOfYear(year).values.flatten() + holidaysOfYear(year + 1).values.flatten())

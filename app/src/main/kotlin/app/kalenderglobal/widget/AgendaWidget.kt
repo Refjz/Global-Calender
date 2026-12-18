@@ -71,7 +71,8 @@ class AgendaWidget : AppWidgetProvider() {
             val end = today.plusDays(7)
             val events: List<UiEvent> = (
                 app.events.events.value.expand(today, end, engine.settings.hijriOffset) +
-                    if (engine.settings.deviceSync) app.deviceCalendar.events(today, end) else emptyList()
+                    (if (engine.settings.deviceSync) app.deviceCalendar.events(today, end) else emptyList()) +
+                    (if (engine.settings.birthdays) app.birthdays.events(today, end) else emptyList())
                 )
                 .filter { !it.date.isBefore(today) && !it.date.isAfter(end) }
                 .sortedWith(compareBy({ it.date }, { it.start }))

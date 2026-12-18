@@ -1,0 +1,384 @@
+{
+  "country": "MY",
+  "version": "2026.12.1",
+  "minAppVersion": 6,
+  "name": {
+    "ms": "Malaysia",
+    "en": "Malaysia",
+    "id": "Malaysia"
+  },
+  "defaults": {
+    "weekStart": "monday",
+    "clock": "12h",
+    "weekend": [
+      "sat",
+      "sun"
+    ],
+    "dateOrder": "dmy"
+  },
+  "modules": [
+    {
+      "id": "public_holidays",
+      "default": true,
+      "name": {
+        "ms": "Cuti umum",
+        "en": "Public holidays",
+        "id": "Libur nasional"
+      },
+      "description": {
+        "en": "Federal holidays plus New Year and Deepavali; state-only holidays are not included",
+        "id": "Libur federal plus Tahun Baru dan Deepavali; libur khusus negeri bagian belum termasuk"
+      }
+    },
+    {
+      "id": "long_weekend_finder",
+      "default": true,
+      "name": {
+        "en": "Long weekend finder",
+        "id": "Pencari long weekend"
+      },
+      "description": {
+        "en": "Find long weekends and bridge days",
+        "id": "Cari libur panjang dan hari kejepit"
+      }
+    },
+    {
+      "id": "hijri",
+      "default": false,
+      "calendar": "hijri",
+      "name": {
+        "ms": "Tarikh Hijrah",
+        "en": "Hijri date",
+        "id": "Tanggal Hijriah"
+      },
+      "description": {
+        "en": "Show the Hijri date (adjustable ±2 days)",
+        "id": "Tampilkan tanggal Hijriah (bisa digeser ±2 hari)"
+      }
+    },
+    {
+      "id": "ramadan",
+      "default": false,
+      "religious": true,
+      "name": {
+        "id": "Mode Ramadan",
+        "en": "Ramadan mode",
+        "ms": "Mod Ramadan"
+      },
+      "description": {
+        "id": "Jadwal imsak & buka puasa untuk kotamu",
+        "en": "Imsak and iftar times for your city"
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2026-01-01",
+      "name": {
+        "ms": "Tahun Baharu",
+        "en": "New Year's Day (most states)",
+        "id": "Tahun Baru (sebagian besar negeri)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-02-17",
+      "name": {
+        "ms": "Tahun Baharu Cina",
+        "en": "Chinese New Year",
+        "id": "Tahun Baru Imlek"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-02-18",
+      "name": {
+        "ms": "Tahun Baharu Cina (Hari Kedua)",
+        "en": "Chinese New Year (2nd day)",
+        "id": "Tahun Baru Imlek (hari kedua)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-03-20",
+      "name": {
+        "ms": "Cuti Hari Raya Aidilfitri",
+        "en": "Hari Raya Aidilfitri holiday",
+        "id": "Libur Idulfitri"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-03-21",
+      "name": {
+        "ms": "Hari Raya Aidilfitri",
+        "en": "Hari Raya Aidilfitri",
+        "id": "Idulfitri"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-03-22",
+      "name": {
+        "ms": "Hari Raya Aidilfitri (Hari Kedua)",
+        "en": "Hari Raya Aidilfitri (2nd day)",
+        "id": "Idulfitri (hari kedua)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-03-23",
+      "name": {
+        "ms": "Cuti Ganti Hari Raya Aidilfitri",
+        "en": "Hari Raya Aidilfitri (replacement)",
+        "id": "Pengganti Idulfitri"
+      },
+      "type": "substitute"
+    },
+    {
+      "date": "2026-05-01",
+      "name": {
+        "ms": "Hari Pekerja",
+        "en": "Labour Day",
+        "id": "Hari Buruh"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-05-27",
+      "name": {
+        "ms": "Hari Raya Haji",
+        "en": "Hari Raya Haji",
+        "id": "Iduladha"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-05-31",
+      "name": {
+        "ms": "Hari Wesak",
+        "en": "Wesak Day",
+        "id": "Hari Waisak"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-06-01",
+      "name": {
+        "ms": "Hari Keputeraan Yang di-Pertuan Agong",
+        "en": "Agong's Birthday",
+        "id": "Ulang tahun Yang di-Pertuan Agong"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-06-17",
+      "name": {
+        "ms": "Awal Muharram",
+        "en": "Awal Muharram",
+        "id": "Tahun Baru Islam"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-08-25",
+      "name": {
+        "ms": "Maulidur Rasul",
+        "en": "Prophet Muhammad's Birthday",
+        "id": "Maulid Nabi"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-08-31",
+      "name": {
+        "ms": "Hari Kebangsaan",
+        "en": "National Day",
+        "id": "Hari Kemerdekaan"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-09-16",
+      "name": {
+        "ms": "Hari Malaysia",
+        "en": "Malaysia Day",
+        "id": "Hari Malaysia"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-11-08",
+      "name": {
+        "ms": "Deepavali",
+        "en": "Deepavali (except Sarawak)",
+        "id": "Deepavali (kecuali Sarawak)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2026-11-09",
+      "name": {
+        "ms": "Cuti Ganti Deepavali",
+        "en": "Deepavali (replacement, most states)",
+        "id": "Pengganti Deepavali (sebagian besar negeri)"
+      },
+      "type": "substitute"
+    },
+    {
+      "date": "2026-12-25",
+      "name": {
+        "ms": "Hari Krismas",
+        "en": "Christmas Day",
+        "id": "Natal"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-01-01",
+      "name": {
+        "ms": "Tahun Baharu",
+        "en": "New Year's Day (most states)",
+        "id": "Tahun Baru (sebagian besar negeri)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-02-06",
+      "name": {
+        "ms": "Tahun Baharu Cina",
+        "en": "Chinese New Year",
+        "id": "Tahun Baru Imlek"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-02-07",
+      "name": {
+        "ms": "Tahun Baharu Cina (Hari Kedua)",
+        "en": "Chinese New Year (2nd day)",
+        "id": "Tahun Baru Imlek (hari kedua)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-03-10",
+      "name": {
+        "ms": "Hari Raya Aidilfitri",
+        "en": "Hari Raya Aidilfitri",
+        "id": "Idulfitri"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-03-11",
+      "name": {
+        "ms": "Hari Raya Aidilfitri (Hari Kedua)",
+        "en": "Hari Raya Aidilfitri (2nd day)",
+        "id": "Idulfitri (hari kedua)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-01",
+      "name": {
+        "ms": "Hari Pekerja",
+        "en": "Labour Day",
+        "id": "Hari Buruh"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-17",
+      "name": {
+        "ms": "Hari Raya Haji",
+        "en": "Hari Raya Haji",
+        "id": "Iduladha"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-20",
+      "name": {
+        "ms": "Hari Wesak",
+        "en": "Wesak Day",
+        "id": "Hari Waisak"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-06-06",
+      "name": {
+        "ms": "Awal Muharram",
+        "en": "Awal Muharram",
+        "id": "Tahun Baru Islam"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-06-07",
+      "name": {
+        "ms": "Hari Keputeraan Yang di-Pertuan Agong",
+        "en": "Agong's Birthday",
+        "id": "Ulang tahun Yang di-Pertuan Agong"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-08-15",
+      "name": {
+        "ms": "Maulidur Rasul",
+        "en": "Prophet Muhammad's Birthday",
+        "id": "Maulid Nabi"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-08-31",
+      "name": {
+        "ms": "Hari Kebangsaan",
+        "en": "National Day",
+        "id": "Hari Kemerdekaan"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-09-16",
+      "name": {
+        "ms": "Hari Malaysia",
+        "en": "Malaysia Day",
+        "id": "Hari Malaysia"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-10-29",
+      "name": {
+        "ms": "Deepavali",
+        "en": "Deepavali (except Sarawak)",
+        "id": "Deepavali (kecuali Sarawak)"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-12-25",
+      "name": {
+        "ms": "Hari Krismas",
+        "en": "Christmas Day",
+        "id": "Natal"
+      },
+      "type": "public"
+    }
+  ],
+  "verifiedYears": [
+    2026,
+    2027
+  ],
+  "sources": [
+    "Jabatan Perdana Menteri: Hari Kelepasan Am 2026 & 2027 (federal list)"
+  ],
+  "note": {
+    "en": "Hari Raya and Awal Muharram dates can shift after moon sighting. State holidays (e.g. Thaipusam, Nuzul Al-Quran, Sultans' birthdays) are not shown yet.",
+    "id": "Tanggal Hari Raya dan Awal Muharram bisa bergeser setelah rukyat. Libur negeri bagian (Thaipusam, Nuzul Al-Quran, ulang tahun Sultan) belum ditampilkan."
+  }
+}

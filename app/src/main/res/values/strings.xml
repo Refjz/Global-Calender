@@ -3,4 +3,6 @@
     <string name="app_name">Kalender Global</string>
     <string name="widget_name">Today &amp; agenda</string>
     <string name="widget_description">Today in every calendar you use, the next holiday and upcoming events</string>
+    <string name="lw_widget_name">Long weekend countdown</string>
+    <string name="lw_widget_description">Days until the next long weekend, with bridge-day tips</string>
 </resources>

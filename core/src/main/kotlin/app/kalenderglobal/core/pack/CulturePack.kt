@@ -32,6 +32,8 @@ data class CulturePack(
     val regions: List<Region> = emptyList(),
     /** Shown when holiday data is computed/estimated rather than officially confirmed. */
     val note: Map<String, String> = emptyMap(),
+    /** Oldest app versionCode that understands this pack; older apps ignore a downloaded copy. */
+    val minAppVersion: Int = 0,
 ) {
     fun displayName(lang: String) = name[lang] ?: name["en"] ?: country
 
@@ -119,7 +121,7 @@ data class HolidayEntry(
 
 /** Packs bundled with the app (also used offline until a newer one is downloaded). */
 object BundledPacks {
-    val countries = listOf("ID", "JP", "US", "DE", "SA")
+    val countries = listOf("ID", "JP", "US", "DE", "SA", "MY", "PH", "IN")
     const val GENERIC = "XX"
 
     fun load(country: String): CulturePack? {

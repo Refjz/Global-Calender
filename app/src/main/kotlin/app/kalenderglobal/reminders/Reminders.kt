@@ -48,7 +48,7 @@ object ReminderScheduler {
     fun reschedule(context: Context) {
         val app = context.applicationContext as KalenderApp
         val now = LocalDateTime.now()
-        val next = dueTimes(app.events.events.value, now, now.plusDays(60), app.settings.state.value.hijriOffset).firstOrNull()
+        val next = dueTimes(app.reminderEvents(), now, now.plusDays(60), app.settings.state.value.hijriOffset).firstOrNull()
         val am = context.getSystemService(AlarmManager::class.java) ?: return
         val pi = alarmIntent(context)
         am.cancel(pi)
@@ -71,7 +71,7 @@ object ReminderScheduler {
         val last = prefs.getString("lastRun", null)?.let(LocalDateTime::parse) ?: now.minusMinutes(15)
         // Don't flood the user with old reminders after the phone was off for days.
         val from = maxOf(last, now.minusHours(6))
-        dueTimes(app.events.events.value, from, now.plusMinutes(1), app.settings.state.value.hijriOffset)
+        dueTimes(app.reminderEvents(), from, now.plusMinutes(1), app.settings.state.value.hijriOffset)
             .forEach { notify(context, it) }
         prefs.edit().putString("lastRun", now.plusMinutes(1).toString()).apply()
         reschedule(context)
@@ -96,7 +96,7 @@ object ReminderScheduler {
             val mins = e.reminderMinutes ?: 0
             val whenText = if (mins == 0) L.t("sekarang", "now") else L.t("dalam $mins menit", "in $mins min")
             "${s.take(5)} · $whenText"
-        } ?: L.allDay
+        } ?: if ((e.reminderMinutes ?: 0) >= 24 * 60) L.t("Besok", "Tomorrow") else L.allDay
         val open = PendingIntent.getActivity(
             context, 1, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
