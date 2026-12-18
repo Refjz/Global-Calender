@@ -63,7 +63,7 @@ object Premium {
         })
     }
 
-    private fun setActive(on: Boolean) {
+    private fun saveActive(on: Boolean) {
         active = on
         appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("active", on).apply()
     }
@@ -101,8 +101,8 @@ object Premium {
             // Unacknowledged purchases are refunded by Play after 3 days.
             client?.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) { }
         }
-        if (owned.isNotEmpty()) setActive(true)
-        else if (fromQuery) setActive(false)
+        if (owned.isNotEmpty()) saveActive(true)
+        else if (fromQuery) saveActive(false)
     }
 
     /** Opens Play's purchase sheet. Returns false when the product isn't available (not set up or no Play Store). */
