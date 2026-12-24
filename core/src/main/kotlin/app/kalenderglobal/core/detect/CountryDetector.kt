@@ -26,6 +26,7 @@ object CountryDetector {
         "Asia/Kuala_Lumpur" to "MY", "Asia/Kuching" to "MY", "Asia/Manila" to "PH", "Asia/Calcutta" to "IN",
         "Asia/Seoul" to "KR", "Asia/Shanghai" to "CN", "Asia/Kolkata" to "IN", "Asia/Riyadh" to "SA",
         "Asia/Jerusalem" to "IL", "Asia/Tehran" to "IR", "Asia/Bangkok" to "TH", "Africa/Addis_Ababa" to "ET",
+        "Asia/Singapore" to "SG", "Asia/Ho_Chi_Minh" to "VN", "Asia/Saigon" to "VN",
         "Europe/Berlin" to "DE", "Europe/Busingen" to "DE",
     )
 

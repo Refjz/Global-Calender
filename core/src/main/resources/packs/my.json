@@ -84,6 +84,20 @@
         "id": "Subuh, Dzuhur, Ashar, Maghrib, Isya untuk kotamu, dengan notifikasi",
         "en": "Fajr, Dhuhr, Asr, Maghrib and Isha for your city, with notifications"
       }
+    },
+    {
+      "id": "chinese_lunar",
+      "default": false,
+      "calendar": "chinese_lunar",
+      "name": {
+        "en": "Chinese lunar calendar & zodiac",
+        "id": "Kalender Imlek & shio",
+        "zh": "农历与生肖"
+      },
+      "description": {
+        "en": "Lunar date (农历) and the year's zodiac animal",
+        "id": "Tanggal Imlek (农历) dan shio tahun itu"
+      }
     }
   ],
   "holidays": [

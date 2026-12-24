@@ -129,6 +129,9 @@ object AltCalendars {
         "javanese" -> JavaneseCalendar
         "japanese_era" -> JapaneseEraCalendar
         "buddhist" -> BuddhistEraCalendar
+        "chinese_lunar" -> ChineseLunarCalendar
+        "vietnamese_lunar" -> VietnameseLunarCalendar
+        "rokuyo" -> RokuyoCalendar
         else -> null
     }
 }

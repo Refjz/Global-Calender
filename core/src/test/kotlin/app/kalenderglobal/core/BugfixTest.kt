@@ -106,3 +106,53 @@ class ShiftReportTest {
         assertEquals(null, app.kalenderglobal.core.shift.ShiftReport.pay(office, days))
     }
 }
+
+class LunarTest {
+    private val cn = app.kalenderglobal.core.calendars.LunisolarTable.CHINA
+    private val vn = app.kalenderglobal.core.calendars.LunisolarTable.VIETNAM
+
+    @Test fun chineseNewYears() {
+        mapOf(2024 to "2024-02-10", 2025 to "2025-01-29", 2026 to "2026-02-17", 2027 to "2027-02-06", 2028 to "2028-01-26", 2030 to "2030-02-03")
+            .forEach { (y, d) -> assertEquals("$y", LocalDate.parse(d), cn.newYear(y)) }
+    }
+
+    @Test fun roundTripEveryDay() {
+        var d = LocalDate.of(1941, 1, 1)
+        while (d.year < 2100) {
+            val l = cn.convert(d)!!
+            assertEquals(d, cn.toGregorian(l.year, l.month, l.day, l.leap))
+            d = d.plusDays(3)
+        }
+    }
+
+    @Test fun leapMonth2023AndShio() {
+        // 2023 had a leap 2nd month (闰二月) starting 22 March.
+        assertEquals(app.kalenderglobal.core.calendars.LunisolarTable.LunarDate(2023, 2, 1, true), cn.convert(LocalDate.of(2023, 3, 22)))
+        assertEquals("Kambing Api", app.kalenderglobal.core.calendars.Zodiac.describe(2027, "id"))
+        assertEquals("Fire Horse", app.kalenderglobal.core.calendars.Zodiac.describe(2026, "en"))
+        val label = app.kalenderglobal.core.calendars.ChineseLunarCalendar.label(LocalDate.of(2027, 2, 6), "zh")!!
+        assertEquals("正月", label.short)
+        assertTrue(label.long.startsWith("农历正月初一"))
+    }
+
+    @Test fun vietnamHungKingsAndTet() {
+        assertEquals(LocalDate.of(2027, 2, 6), vn.newYear(2027))
+        assertEquals(LocalDate.of(2027, 4, 16), vn.toGregorian(2027, 3, 10))
+    }
+
+    @Test fun rokuyoFirstOfMonthIsSensho() {
+        val jp = app.kalenderglobal.core.calendars.LunisolarTable.JAPAN
+        assertEquals("先勝", app.kalenderglobal.core.calendars.RokuyoCalendar.label(jp.newYear(2027)!!, "ja")!!.short)
+        // Lunar 1/2 → 友引.
+        assertEquals("友引", app.kalenderglobal.core.calendars.RokuyoCalendar.label(jp.newYear(2027)!!.plusDays(1), "ja")!!.short)
+    }
+
+    @Test fun newPacksLoad() {
+        listOf("SG", "VN", "TH").forEach { c ->
+            val p = app.kalenderglobal.core.pack.BundledPacks.load(c)!!
+            assertTrue(c, p.holidaysFor(2027, p.defaultModules(), null).isNotEmpty())
+        }
+        val vnHol = app.kalenderglobal.core.pack.BundledPacks.load("VN")!!.let { it.holidaysFor(2027, it.defaultModules(), null) }
+        assertTrue(vnHol.any { it.date == LocalDate.of(2027, 2, 10) })
+    }
+}
