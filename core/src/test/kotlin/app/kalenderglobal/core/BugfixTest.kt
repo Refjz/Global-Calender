@@ -78,3 +78,31 @@ class PrayerTest {
         assertEquals(p.maghrib.plusMinutes(90), p.isya)
     }
 }
+
+class ShiftReportTest {
+    private val office = app.kalenderglobal.core.shift.ShiftPresets.byId("office_5_2")!!.build(LocalDate.of(2027, 1, 4))
+
+    @Test fun pp35Rates() {
+        val hourly = 173_000 / 173.0 // 1000 per hour
+        assertEquals(1500.0, app.kalenderglobal.core.shift.ShiftReport.weekdayOvertimePay(hourly, 60), 0.01)
+        assertEquals(3500.0, app.kalenderglobal.core.shift.ShiftReport.weekdayOvertimePay(hourly, 120), 0.01)
+        assertEquals(16000.0 + 3000.0 + 4000.0, app.kalenderglobal.core.shift.ShiftReport.holidayPay(hourly, 600), 0.01)
+    }
+
+    @Test fun twelveHourShiftsMakeOvertimeLateInTheWeek() {
+        val r = app.kalenderglobal.core.shift.ShiftPresets.byId("four_on_four_off")!!.build(LocalDate.of(2027, 1, 4)).copy(monthlyWage = 173_000)
+        // Mon–Thu 4 × 11 h = 44 h → 4 h overtime on Thursday.
+        val days = app.kalenderglobal.core.shift.ShiftReport.days(r, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 1, 10), emptySet())
+        assertEquals(240L, days.single { it.date == LocalDate.of(2027, 1, 7) }.overtimeMinutes)
+        assertEquals(1500L + 3 * 2000L, days.single { it.date == LocalDate.of(2027, 1, 7) }.overtimePay)
+        val csv = app.kalenderglobal.core.shift.ShiftReport.csv(days, "id")
+        assertTrue(csv.startsWith("Tanggal,Hari"))
+        assertEquals(9, csv.trim().lines().size)
+    }
+
+    @Test fun noWageNoPay() {
+        val days = app.kalenderglobal.core.shift.ShiftReport.days(office, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 1, 10), emptySet())
+        assertTrue(days.all { it.overtimePay == null })
+        assertEquals(null, app.kalenderglobal.core.shift.ShiftReport.pay(office, days))
+    }
+}

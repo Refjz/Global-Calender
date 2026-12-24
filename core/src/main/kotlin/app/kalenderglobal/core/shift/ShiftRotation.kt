@@ -56,6 +56,8 @@ data class ShiftRotation(
     val overrides: Map<String, String> = emptyMap(),
     /** Weekly hours before overtime starts (Indonesia: 40, UU Cipta Kerja). */
     val weeklyOvertimeThresholdHours: Int = 40,
+    /** Monthly wage for the overtime pay estimate (any currency); null = not set. */
+    val monthlyWage: Long? = null,
 ) {
     init {
         require(cycle.isNotEmpty()) { "cycle must not be empty" }

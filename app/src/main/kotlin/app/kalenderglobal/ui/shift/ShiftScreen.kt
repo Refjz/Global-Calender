@@ -50,11 +50,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kalenderglobal.KalenderApp
 import app.kalenderglobal.core.shift.ShiftPresets
+import app.kalenderglobal.core.shift.ShiftReport
 import app.kalenderglobal.core.shift.ShiftRotation
 import app.kalenderglobal.core.shift.ShiftType
 import app.kalenderglobal.core.shift.WorkHours
@@ -90,6 +92,7 @@ private fun hours(min: Long): String {
 @Composable
 fun ShiftScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit) {
     val s by app.settings.state.collectAsState()
+    val context = LocalContext.current
     val rotation = s.shift
     val lang = L.lang
     val locale = Locale.getDefault()
@@ -192,6 +195,50 @@ fun ShiftScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit) {
                                     Text(" ${sum.countByCode[t.code] ?: 0}×", style = MaterialTheme.typography.bodySmall)
                                 }
                             }
+                        }
+                    }
+                }
+
+                // Overtime pay estimate (PP 35/2021) and export.
+                val report = remember(rotation, month, holidays) {
+                    ShiftReport.days(rotation, month.atDay(1), month.atEndOfMonth(), holidays, engine.weekStart)
+                }
+                val pay = remember(rotation, report) { ShiftReport.pay(rotation, report) }
+                var wageText by remember(rotation.monthlyWage) { mutableStateOf(rotation.monthlyWage?.toString().orEmpty()) }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(L.t("Hitung upah lembur", "Overtime pay"), style = MaterialTheme.typography.titleSmall)
+                        OutlinedTextField(
+                            value = wageText,
+                            onValueChange = { v ->
+                                wageText = v.filter(Char::isDigit).take(12)
+                                save(rotation.copy(monthlyWage = wageText.toLongOrNull()?.takeIf { it > 0 }))
+                            },
+                            label = { Text(L.t("Gaji per bulan", "Monthly wage")) },
+                            singleLine = true,
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (pay != null) {
+                            StatRow(L.t("Upah per jam (gaji/173)", "Hourly wage (wage/173)"), ShiftExport.money(pay.hourlyWage.toLong()))
+                            StatRow(L.t("Lembur hari kerja", "Weekday overtime"), hours(pay.weekdayOvertimeMinutes))
+                            StatRow(L.t("Kerja di tanggal merah", "Holiday work"), hours(pay.holidayMinutes))
+                            StatRow(L.t("Perkiraan upah lembur", "Estimated overtime pay"), ShiftExport.money(pay.total))
+                        }
+                        Text(
+                            L.t(
+                                "Aturan PP 35/2021: lembur 1,5× jam pertama, 2× jam berikutnya; tanggal merah 2× (8 jam pertama), 3×, lalu 4×. Perkiraan saja, aturan perusahaan bisa beda.",
+                                "Indonesia's PP 35/2021: 1.5× the first overtime hour, then 2×; public holidays 2× (first 8 h), 3×, then 4×. Estimate only.",
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = {
+                                ShiftExport.share(context, ShiftExport.pdf(context, month, rotation, report, pay), "application/pdf", "Shift $month")
+                            }) { Text(L.t("Ekspor PDF", "Export PDF")) }
+                            OutlinedButton(onClick = {
+                                ShiftExport.share(context, ShiftExport.csv(context, month, report), "text/csv", "Shift $month")
+                            }) { Text(L.t("Ekspor CSV / Excel", "Export CSV / Excel")) }
                         }
                     }
                 }
