@@ -57,9 +57,14 @@ class NaturalLanguageParser(private val dayFirst: Boolean = true) {
             val period = takePeriodAfter(w, m.range.first)
             val h1 = m.groups["h1"]!!.value.toInt()
             val h2 = m.groups["h2"]!!.value.toInt()
-            val s = toTime(h1, m.groups["m1"]?.value?.toInt() ?: 0, ap1, period)
+            var s = toTime(h1, m.groups["m1"]?.value?.toInt() ?: 0, ap1, period)
             var e = toTime(h2, m.groups["m2"]?.value?.toInt() ?: 0, ap2, period)
             if (s != null && e != null && e.isBefore(s) && ap2 == null && h2 < 12) e = e.plusHours(12)
+            // "10-2pm": the pm belongs to the end only; the start is the morning before it.
+            if (s != null && e != null && e.isBefore(s) && m.groups["ap1"] == null && ap2 != null && h1 < 12) {
+                val flipped = toTime(h1, m.groups["m1"]?.value?.toInt() ?: 0, if (ap2.lowercase() == "pm") "am" else "pm", null)
+                if (flipped != null && flipped.isBefore(e)) s = flipped
+            }
             start = s; end = e
         }
 

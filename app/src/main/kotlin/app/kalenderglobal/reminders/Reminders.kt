@@ -18,6 +18,11 @@ import app.kalenderglobal.MainActivity
 import app.kalenderglobal.R
 import app.kalenderglobal.data.L
 import app.kalenderglobal.data.LocalEvent
+import app.kalenderglobal.widget.Widgets
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -39,7 +44,7 @@ object ReminderScheduler {
 
     fun dueTimes(events: List<LocalEvent>, from: LocalDateTime, to: LocalDateTime, hijriOffset: Int): List<Due> =
         events.filter { it.reminderMinutes != null }.flatMap { e ->
-            e.occurrences(from.toLocalDate().minusDays(1), to.toLocalDate().plusDays(8), hijriOffset).map { d ->
+            e.occurrences(from.toLocalDate().minusDays(1), to.toLocalDate().plusDays(e.reminderMinutes!! / 1440L + 2), hijriOffset).map { d ->
                 val start = e.start?.let(LocalTime::parse) ?: ALL_DAY_TIME
                 Due(e, d, d.atTime(start).minusMinutes(e.reminderMinutes!!.toLong()))
             }
@@ -118,13 +123,43 @@ object ReminderScheduler {
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        ReminderScheduler.fire(context)
+        // The alarm can start the app from cold, before contact birthdays are loaded.
+        // Load them first, otherwise birthday reminders would be skipped as "already past".
+        val pending = goAsync()
+        val app = context.applicationContext as KalenderApp
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                ensureBirthdaysLoaded(app)
+                ReminderScheduler.fire(context)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+}
+
+/** Waits for contact birthdays when the feature is on and the list is still empty. */
+internal suspend fun ensureBirthdaysLoaded(app: KalenderApp) {
+    val s = app.settings.state.value
+    if (s.birthdays && s.birthdayReminder && app.birthdays.list.value.isEmpty()) {
+        runCatching { withTimeout(8_000) { app.birthdays.reload(true) } }
     }
 }
 
 /** Alarms are cleared on reboot and when the clock or time zone changes. */
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        ReminderScheduler.reschedule(context)
+        val pending = goAsync()
+        val app = context.applicationContext as KalenderApp
+        CoroutineScope(Dispatchers.Default).launch {
+            try {
+                ensureBirthdaysLoaded(app)
+                ReminderScheduler.reschedule(context)
+                // Date, time zone or reboot: redraw widgets and set the next midnight refresh.
+                Widgets.refreshAll(context)
+            } finally {
+                pending.finish()
+            }
+        }
     }
 }

@@ -21,6 +21,8 @@ data class IcsEvent(
     val recurrence: Recurrence? = null,
     val exceptions: List<LocalDate> = emptyList(),
     val reminderMinutes: Int? = null,
+    /** Set on an edited single occurrence of a series (RECURRENCE-ID): the date it replaces. */
+    val recurrenceId: LocalDate? = null,
 )
 
 /**
@@ -101,7 +103,24 @@ object Ics {
                 props != null && !inAlarm -> props.add(p)
             }
         }
-        return out
+        return resolveOverrides(out)
+    }
+
+    /**
+     * Google Calendar exports an edited occurrence of a repeating event as a second
+     * VEVENT with the same UID plus RECURRENCE-ID. Give each override its own UID and
+     * drop the replaced date from the series, so ids stay unique and nothing shows twice.
+     */
+    private fun resolveOverrides(events: List<IcsEvent>): List<IcsEvent> {
+        val overrides = events.filter { it.recurrenceId != null }
+        val replaced = overrides.groupBy({ it.uid }, { it.recurrenceId!! })
+        val masters = events.filter { it.recurrenceId == null }.map { m ->
+            val extra = replaced[m.uid].orEmpty()
+            if (extra.isEmpty() || m.recurrence == null) m else m.copy(exceptions = (m.exceptions + extra).distinct())
+        }
+        val singles = overrides.map { it.copy(uid = "${it.uid}#${it.recurrenceId}", recurrence = null) }
+        // Any UID still repeated (broken files) keeps only its last copy.
+        return (masters + singles).associateBy { it.uid }.values.toList()
     }
 
     private data class Prop(val name: String, val params: Map<String, String>, val value: String)
@@ -163,6 +182,7 @@ object Ics {
             recurrence = recurrence,
             exceptions = exdates,
             reminderMinutes = alarm,
+            recurrenceId = first("RECURRENCE-ID")?.let { parseWhen(it, zone) }?.date,
         )
     }
 
