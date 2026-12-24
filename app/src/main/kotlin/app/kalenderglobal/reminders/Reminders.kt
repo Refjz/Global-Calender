@@ -155,6 +155,7 @@ class RescheduleReceiver : BroadcastReceiver() {
             try {
                 ensureBirthdaysLoaded(app)
                 ReminderScheduler.reschedule(context)
+                PrayerAlarms.reschedule(context)
                 // Date, time zone or reboot: redraw widgets and set the next midnight refresh.
                 Widgets.refreshAll(context)
             } finally {

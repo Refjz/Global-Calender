@@ -34,6 +34,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.BeachAccess
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
@@ -108,6 +110,7 @@ import app.kalenderglobal.ui.reportWrongDate
 import app.kalenderglobal.ui.theme.holidayColor
 import app.kalenderglobal.widget.Widgets
 import app.kalenderglobal.data.BirthdayStore
+import app.kalenderglobal.ui.prayer.prayerSummary
 import app.kalenderglobal.ui.ramadan.ramadanSummary
 import androidx.compose.material.icons.filled.NightsStay
 import android.provider.ContactsContract
@@ -135,6 +138,8 @@ fun MonthScreen(
     onOpenAgenda: () -> Unit,
     onOpenMeeting: () -> Unit,
     onOpenRamadan: () -> Unit,
+    onOpenYear: () -> Unit,
+    onOpenPrayer: () -> Unit,
     jumpTo: LocalDate? = null,
     onJumped: () -> Unit = {},
 ) {
@@ -236,6 +241,18 @@ fun MonthScreen(
                                 )
                             }
                             DropdownMenuItem(
+                                text = { Text(L.t("Kalender setahun & cetak", "Year calendar & print")) },
+                                leadingIcon = { Icon(Icons.Default.CalendarMonth, null) },
+                                onClick = { menu = false; onOpenYear() },
+                            )
+                            if (engine.prayerOn) {
+                                DropdownMenuItem(
+                                    text = { Text(L.t("Jadwal sholat", "Prayer times")) },
+                                    leadingIcon = { Icon(Icons.Default.Mosque, null) },
+                                    onClick = { menu = false; onOpenPrayer() },
+                                )
+                            }
+                            DropdownMenuItem(
                                 text = { Text(L.t("Cari jam meeting", "Meeting time finder")) },
                                 leadingIcon = { Icon(Icons.Default.Public, null) },
                                 onClick = { menu = false; onOpenMeeting() },
@@ -307,7 +324,8 @@ fun MonthScreen(
                 .sortedBy { it.second }
                 .take(3)
             val ramadanLine = if (engine.ramadanOn) ramadanSummary(engine, today) else null
-            if (engine.paydayOn || countdowns.isNotEmpty() || ramadanLine != null) {
+            val prayerLine = prayerSummary(engine)
+            if (engine.paydayOn || countdowns.isNotEmpty() || ramadanLine != null || prayerLine != null) {
                 item {
                     FlowRow(
                         Modifier.padding(horizontal = 16.dp),
@@ -318,6 +336,7 @@ fun MonthScreen(
                             AssistChip(onClick = onOpenSettings, label = { Text("💰 " + L.paydayIn(n)) })
                         }
                         ramadanLine?.let { AssistChip(onClick = onOpenRamadan, label = { Text(it) }) }
+                        prayerLine?.let { AssistChip(onClick = onOpenPrayer, label = { Text(it) }) }
                         countdowns.forEach { (e, d) ->
                             val n = java.time.temporal.ChronoUnit.DAYS.between(today, d)
                             AssistChip(

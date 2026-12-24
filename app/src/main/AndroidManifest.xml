@@ -55,6 +55,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".reminders.PrayerReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".reminders.RescheduleReceiver"
             android:exported="false">
             <intent-filter>

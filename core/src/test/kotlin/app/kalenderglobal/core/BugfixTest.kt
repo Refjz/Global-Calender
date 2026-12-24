@@ -59,3 +59,22 @@ class BugfixTest {
         assertEquals(LocalTime.of(17, 0), e.end)
     }
 }
+
+class PrayerTest {
+    @Test fun jakartaDailyPrayersAreInPlausibleOrder() {
+        val city = app.kalenderglobal.core.ramadan.Cities.byId("id-jakarta")!!
+        val p = app.kalenderglobal.core.ramadan.PrayerTimes.dailyForCity(LocalDate.of(2027, 1, 15), city)!!
+        println(p)
+        // Kemenag Jakarta mid-January: Subuh ~04:30, Terbit ~05:47, Dzuhur ~12:05, Ashar ~15:28, Maghrib ~18:20, Isya ~19:34.
+        fun near(t: LocalTime, h: Int, m: Int, tol: Long = 6) =
+            assertTrue("$t vs $h:$m", kotlin.math.abs(java.time.Duration.between(LocalTime.of(h, m), t).toMinutes()) <= tol)
+        near(p.subuh, 4, 30); near(p.terbit, 5, 47); near(p.dzuhur, 12, 5); near(p.ashar, 15, 28); near(p.maghrib, 18, 20); near(p.isya, 19, 34)
+        assertEquals(app.kalenderglobal.core.ramadan.Prayer.DZUHUR, p.next(LocalTime.of(9, 0))!!.first)
+    }
+
+    @Test fun riyadhIshaIsNinetyMinutesAfterMaghrib() {
+        val city = app.kalenderglobal.core.ramadan.Cities.ALL.first { it.country == "SA" }
+        val p = app.kalenderglobal.core.ramadan.PrayerTimes.dailyForCity(LocalDate.of(2027, 1, 15), city)!!
+        assertEquals(p.maghrib.plusMinutes(90), p.isya)
+    }
+}

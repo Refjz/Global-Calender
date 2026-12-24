@@ -165,7 +165,7 @@ fun RamadanScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit) 
     }
 }
 
-private fun methodName(c: City) = when (c.method) {
+internal fun methodName(c: City) = when (c.method) {
     app.kalenderglobal.core.ramadan.PrayerMethod.KEMENAG -> "Kemenag RI"
     app.kalenderglobal.core.ramadan.PrayerMethod.JAKIM -> "JAKIM/MUIS"
     app.kalenderglobal.core.ramadan.PrayerMethod.UMM_AL_QURA -> "Umm al-Qura"
@@ -198,7 +198,7 @@ private fun RowLine(day: String, date: String, imsak: String, subuh: String, mag
 }
 
 @Composable
-private fun CityPicker(current: City, onPick: (City) -> Unit, onDismiss: () -> Unit) {
+internal fun CityPicker(current: City, onPick: (City) -> Unit, onDismiss: () -> Unit) {
     var q by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
