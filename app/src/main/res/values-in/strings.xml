@@ -4,4 +4,6 @@
     <string name="widget_description">Tanggal hari ini di semua kalender, libur berikutnya, dan acara mendatang</string>
     <string name="lw_widget_name">Hitung mundur long weekend</string>
     <string name="lw_widget_description">Berapa hari lagi ke long weekend berikutnya, plus tips hari kejepit</string>
+    <string name="month_widget_name">Kalender bulan (Premium)</string>
+    <string name="month_widget_description">Bulan ini lengkap dengan tanggal merah dan hari ini dilingkari</string>
 </resources>

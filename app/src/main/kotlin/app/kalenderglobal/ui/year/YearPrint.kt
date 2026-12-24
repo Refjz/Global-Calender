@@ -56,33 +56,45 @@ object YearPrint {
         (0 until 7).map { engine.weekStart.plus(it.toLong()) }
 
     /** One month grid inside the given box. */
-    fun drawMonth(c: Canvas, ym: YearMonth, engine: CalendarEngine, x: Float, y: Float, w: Float, h: Float, showTitle: Boolean = true) {
+    fun drawMonth(
+        c: Canvas, ym: YearMonth, engine: CalendarEngine, x: Float, y: Float, w: Float, h: Float,
+        showTitle: Boolean = true, ink: Int = INK, muted: Int = MUTED, today: LocalDate? = null, titleSuffix: String = "",
+    ) {
         val loc = locale()
         val titleH = if (showTitle) h * 0.16f else 0f
         if (showTitle) {
             val name = ym.month.getDisplayName(TextStyle.FULL_STANDALONE, loc).replaceFirstChar { it.uppercase() }
-            c.drawText(name, x, y + titleH * 0.75f, paint(ACCENT, titleH * 0.7f, bold = true))
+            c.drawText(name + titleSuffix, x, y + titleH * 0.75f, paint(ACCENT, titleH * 0.7f, bold = true))
         }
         val cellW = w / 7f
         val rows = 7 // header + up to 6 weeks
         val cellH = (h - titleH) / rows
         val days = weekdays(engine)
-        val headP = paint(MUTED, cellH * 0.42f, bold = true, align = Paint.Align.CENTER)
+        val headP = paint(muted, cellH * 0.42f, bold = true, align = Paint.Align.CENTER)
         days.forEachIndexed { i, d ->
             val label = d.getDisplayName(TextStyle.NARROW_STANDALONE, loc)
-            headP.color = if (d in engine.weekend && d == DayOfWeek.SUNDAY) RED else MUTED
+            headP.color = if (d in engine.weekend && d == DayOfWeek.SUNDAY) RED else muted
             c.drawText(label, x + cellW * i + cellW / 2, y + titleH + cellH * 0.7f, headP)
         }
         val first = ym.atDay(1)
         val offset = days.indexOf(first.dayOfWeek)
-        val numP = paint(INK, cellH * 0.5f, align = Paint.Align.CENTER)
+        val numP = paint(ink, cellH * 0.5f, align = Paint.Align.CENTER)
+        val todayP = paint(ACCENT, 0f)
         for (day in 1..ym.lengthOfMonth()) {
             val d = ym.atDay(day)
             val idx = offset + day - 1
             val col = idx % 7
             val row = idx / 7 + 1
-            numP.color = dayColor(engine, d)
-            numP.typeface = if (numP.color != INK) Typeface.create(Typeface.DEFAULT, Typeface.BOLD) else Typeface.DEFAULT
+            val cx = x + cellW * col + cellW / 2
+            val cy = y + titleH + cellH * row + cellH * 0.52f
+            val base = dayColor(engine, d)
+            numP.color = if (base == INK) ink else base
+            numP.typeface = if (base != INK) Typeface.create(Typeface.DEFAULT, Typeface.BOLD) else Typeface.DEFAULT
+            if (d == today) {
+                c.drawCircle(cx, cy, minOf(cellW, cellH) * 0.46f, todayP)
+                numP.color = 0xFFFFFFFF.toInt()
+                numP.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
             c.drawText("$day", x + cellW * col + cellW / 2, y + titleH + cellH * row + cellH * 0.7f, numP)
         }
     }

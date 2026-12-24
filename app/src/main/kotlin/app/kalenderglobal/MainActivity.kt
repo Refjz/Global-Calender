@@ -27,6 +27,7 @@ import app.kalenderglobal.ui.year.YearScreen
 import app.kalenderglobal.ui.month.MonthScreen
 import app.kalenderglobal.ui.onboarding.OnboardingScreen
 import app.kalenderglobal.ui.settings.SettingsScreen
+import app.kalenderglobal.billing.Premium
 import app.kalenderglobal.ui.theme.KalenderTheme
 import app.kalenderglobal.ui.ramadan.RamadanScreen
 import app.kalenderglobal.widget.Widgets
@@ -39,7 +40,8 @@ class MainActivity : ComponentActivity() {
         Ads.init(this)
         val open = intent?.getStringExtra(EXTRA_OPEN)
         setContent {
-            KalenderTheme { Root(app, this, open) }
+            val st by app.settings.state.collectAsState()
+            KalenderTheme(accent = st.themeAccent, mode = st.themeMode, premium = Premium.active) { Root(app, this, open) }
         }
     }
 

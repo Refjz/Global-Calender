@@ -5,4 +5,6 @@
     <string name="widget_description">Today in every calendar you use, the next holiday and upcoming events</string>
     <string name="lw_widget_name">Long weekend countdown</string>
     <string name="lw_widget_description">Days until the next long weekend, with bridge-day tips</string>
+    <string name="month_widget_name">Month calendar (Premium)</string>
+    <string name="month_widget_description">This month with public holidays and today circled</string>
 </resources>

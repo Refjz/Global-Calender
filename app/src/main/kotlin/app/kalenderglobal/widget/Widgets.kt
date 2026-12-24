@@ -12,6 +12,7 @@ object Widgets {
     fun refreshAll(context: Context) {
         AgendaWidget.refreshAll(context)
         LongWeekendWidget.refreshAll(context)
+        MonthWidget.refreshAll(context)
         scheduleMidnight(context)
     }
 
