@@ -5,6 +5,7 @@ import android.content.ContentUris
 import android.content.Intent
 import android.os.Build
 import android.provider.CalendarContract
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Luggage
 import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -95,14 +97,16 @@ import app.kalenderglobal.data.CalendarEngine
 import app.kalenderglobal.data.DeviceCalendarInfo
 import app.kalenderglobal.data.EventSource
 import app.kalenderglobal.data.L
-import app.kalenderglobal.data.LocalEvent
 import app.kalenderglobal.data.UiEvent
 import app.kalenderglobal.data.expand
 import app.kalenderglobal.data.localId
 import app.kalenderglobal.ads.Ads
+import app.kalenderglobal.rating.RatingPrompt
 import app.kalenderglobal.ui.event.EditorResult
 import app.kalenderglobal.ui.event.EventDraft
 import app.kalenderglobal.ui.event.EventEditor
+import app.kalenderglobal.ui.event.SaveOutcome
+import app.kalenderglobal.ui.event.saveDraft
 import app.kalenderglobal.ui.shift.ShiftBadge
 import app.kalenderglobal.ui.flag
 import app.kalenderglobal.ui.formatTime
@@ -140,6 +144,7 @@ fun MonthScreen(
     onOpenRamadan: () -> Unit,
     onOpenYear: () -> Unit,
     onOpenPrayer: () -> Unit,
+    onOpenLeave: () -> Unit,
     jumpTo: LocalDate? = null,
     onJumped: () -> Unit = {},
 ) {
@@ -177,6 +182,7 @@ fun MonthScreen(
             withContext(Dispatchers.IO) { app.deviceCalendar.events(gridStart, gridEnd) }
         } else emptyList()
     }
+    val backup by app.autoBackup.state.collectAsState()
     val birthdayList by app.birthdays.list.collectAsState()
     val eventsByDate = remember(localEvents, deviceEvents, birthdayList, gridStart, engine.settings.hijriOffset, engine.settings.birthdays) {
         val birthdays = if (engine.settings.birthdays) app.birthdays.events(gridStart, gridEnd) else emptyList()
@@ -197,6 +203,9 @@ fun MonthScreen(
                             month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
                                 .replaceFirstChar { it.uppercase() } + " " + month.year,
                             fontWeight = FontWeight.Bold,
+                            // Must fit beside five buttons: "September 2026" used to wrap and cut off the line below.
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
                         )
                         if (engine.altCalendars.any { it.id != "javanese" }) {
                             Text(
@@ -233,6 +242,11 @@ fun MonthScreen(
                                     onClick = { menu = false; onOpenLongWeekends() },
                                 )
                             }
+                            DropdownMenuItem(
+                                text = { Text(L.t("Perencana cuti", "Leave planner")) },
+                                leadingIcon = { Icon(Icons.Default.Luggage, null) },
+                                onClick = { menu = false; onOpenLeave() },
+                            )
                             if (engine.ramadanOn) {
                                 DropdownMenuItem(
                                     text = { Text(L.t("Jadwal Ramadan", "Ramadan times")) },
@@ -285,7 +299,7 @@ fun MonthScreen(
                         val parser = NaturalLanguageParser(dayFirst = engine.dayFirst)
                         val now = if (selected == today) LocalDateTime.now() else selected.atTime(8, 0)
                         val p = parser.parse(quickText, now)
-                        draft = EventDraft(p.title.ifBlank { L.newEvent }, p.date, p.start, p.end, p.recurrence, p.reminderMinutes)
+                        draft = EventDraft(p.title.ifBlank { L.newEvent }, p.date, p.start, p.end, p.recurrence, p.reminderMinutes, endDate = p.endDate)
                     }
                     OutlinedTextField(
                         value = quickText,
@@ -325,12 +339,15 @@ fun MonthScreen(
                 .take(3)
             val ramadanLine = if (engine.ramadanOn) ramadanSummary(engine, today) else null
             val prayerLine = prayerSummary(engine)
-            if (engine.paydayOn || countdowns.isNotEmpty() || ramadanLine != null || prayerLine != null) {
+            if (backup.broken || engine.paydayOn || countdowns.isNotEmpty() || ramadanLine != null || prayerLine != null) {
                 item {
                     FlowRow(
                         Modifier.padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        if (backup.broken) {
+                            AssistChip(onClick = onOpenSettings, label = { Text(L.t("⚠️ Backup otomatis berhenti", "⚠️ Automatic backup stopped")) })
+                        }
                         if (engine.paydayOn) {
                             val n = engine.daysUntilPayday(today)
                             AssistChip(onClick = onOpenSettings, label = { Text("💰 " + L.paydayIn(n)) })
@@ -435,8 +452,9 @@ fun MonthScreen(
                             draft = EventDraft(
                                 le.title, le.startDate,
                                 le.start?.let(LocalTime::parse), le.end?.let(LocalTime::parse),
-                                le.recurrence, le.reminderMinutes, localId = le.id, occurrence = e.date,
+                                le.recurrence, le.reminderMinutes, localId = le.id, occurrence = e.occurrence,
                                 countdown = le.countdown,
+                                endDate = le.endDate?.let(LocalDate::parse),
                             )
                         }
                     } else if (e.source == EventSource.BIRTHDAY) {
@@ -476,31 +494,25 @@ fun MonthScreen(
                 when (result) {
                     is EditorResult.Save -> {
                         val x = result.draft
-                        if (result.calendarId == null) {
-                            val existing = x.localId?.let { app.events.get(it) }
-                            val ev = LocalEvent(
-                                id = existing?.id ?: java.util.UUID.randomUUID().toString(),
-                                title = x.title,
-                                date = x.date.toString(),
-                                start = x.start?.toString(),
-                                end = x.end?.toString(),
-                                recurrence = x.recurrence,
-                                reminderMinutes = x.reminderMinutes,
-                                exceptions = existing?.exceptions.orEmpty(),
-                                countdown = x.countdown,
-                            )
-                            if (existing != null) app.events.update(ev) else app.events.add(ev)
-                            if (x.reminderMinutes != null && Build.VERSION.SDK_INT >= 33) {
-                                notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        } else {
-                            app.deviceCalendar.insert(result.calendarId, x.title, x.date, x.start, x.end, x.recurrence, x.reminderMinutes)
-                            app.settings.update { it.copy(targetCalendarId = result.calendarId) }
-                            reload++
+                        val outcome = saveDraft(app, x, result.calendarId)
+                        if (outcome == SaveOutcome.FELL_BACK_TO_PHONE) {
+                            Toast.makeText(
+                                context,
+                                L.t(
+                                    "Gagal simpan ke Google Calendar. Acaranya disimpan di HP ini saja.",
+                                    "Couldn't save to Google Calendar. The event was kept on this phone instead.",
+                                ),
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                        if (outcome == SaveOutcome.IN_CALENDAR) reload++
+                        else if (x.reminderMinutes != null && Build.VERSION.SDK_INT >= 33) {
+                            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
                         quickText = ""
                         selectedText = x.date.toString()
                         monthText = YearMonth.from(x.date).toString() // no ad right after saving
+                        if (outcome != SaveOutcome.FELL_BACK_TO_PHONE) (context as? android.app.Activity)?.let(RatingPrompt::maybeAsk)
                     }
                     EditorResult.DeleteAll -> d.localId?.let(app.events::delete)
                     is EditorResult.DeleteOne -> d.localId?.let { app.events.skipOccurrence(it, result.date) }
@@ -549,7 +561,7 @@ private fun MonthGrid(
                     Modifier.weight(1f).padding(vertical = 6.dp),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (dow == DayOfWeek.SUNDAY) red else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (dow == engine.redWeekday) red else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

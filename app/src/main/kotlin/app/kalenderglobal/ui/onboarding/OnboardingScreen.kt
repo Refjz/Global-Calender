@@ -61,26 +61,35 @@ fun readSignals(context: Context): DeviceSignals {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun OnboardingScreen(app: KalenderApp) {
+fun OnboardingScreen(
+    app: KalenderApp,
+    onDone: () -> Unit,
+    /** Set when setup is run again from Settings: it starts from the current choices and can be left without changing them. */
+    onCancel: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val lang = L.lang
     val supported = app.packs.supportedCountries
     val guess: CountryGuess = remember { CountryDetector.detect(readSignals(context), supported) }
 
+    val current = remember { app.settings.state.value }
+    val rerun = onCancel != null
+
     var step by remember { mutableStateOf(0) }
-    var primary by remember { mutableStateOf(guess.country ?: BundledPacks.GENERIC) }
-    var extras by remember { mutableStateOf(setOf<String>()) }
+    var primary by remember { mutableStateOf(if (rerun) current.primaryCountry else guess.country ?: BundledPacks.GENERIC) }
+    var extras by remember { mutableStateOf(if (rerun) current.extraCountries.toSet() else emptySet()) }
     // Per-country module choices, seeded from each pack's defaults (religious never on).
     fun pack(c: String): CulturePack = app.packs.pack(c)
-    var modules by remember { mutableStateOf(pack(primary).defaultModules().map { "$primary:$it" }.toSet()) }
-    var seeded by remember { mutableStateOf(setOf(primary)) }
+    var modules by remember { mutableStateOf(if (rerun) current.modules else pack(primary).defaultModules().map { "$primary:$it" }.toSet()) }
+    var seeded by remember { mutableStateOf(if (rerun) current.countries.toSet() else setOf(primary)) }
     fun seed(c: String) {
         if (c in seeded) return
         modules = modules + pack(c).defaultModules().map { "$c:$it" }
         seeded = seeded + c
     }
 
-    fun finish(sync: Boolean) {
+    /** [sync] null = leave the calendar connection as it is. */
+    fun finish(sync: Boolean?) {
         val countries = listOf(primary) + extras
         app.settings.update { s ->
             s.copy(
@@ -88,14 +97,19 @@ fun OnboardingScreen(app: KalenderApp) {
                 primaryCountry = primary,
                 extraCountries = extras.filter { it != primary },
                 modules = modules.filter { it.substringBefore(':') in countries }.toSet(),
-                deviceSync = sync,
-                targetCalendarId = if (sync) app.deviceCalendar.calendars().firstOrNull { it.writable }?.id else null,
+                deviceSync = sync ?: s.deviceSync,
+                targetCalendarId = when (sync) {
+                    null -> s.targetCalendarId
+                    true -> s.targetCalendarId ?: app.deviceCalendar.calendars().firstOrNull { it.writable }?.id
+                    false -> null
+                },
             )
         }
+        onDone()
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
-        finish(sync = res.values.all { it })
+        finish(sync = if (res.values.all { it }) true else if (rerun) null else false)
     }
 
     Surface(Modifier.fillMaxSize()) {
@@ -107,15 +121,26 @@ fun OnboardingScreen(app: KalenderApp) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text("Kalender Global", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            if (onCancel != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        L.t("Pilihanmu sekarang sudah terisi. Tidak ada yang berubah sebelum selesai.", "Your current choices are filled in. Nothing changes until you finish."),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    TextButton(onClick = onCancel) { Text(L.cancel) }
+                }
+            }
             when (step) {
                 0 -> {
                     Text(
-                        if (guess.country != null) L.youAreIn("${flag(primary)} ${pack(primary).displayName(lang)}")
+                        if (rerun) L.t("Negara utamamu?", "Your main country?")
+                        else if (guess.country != null) L.youAreIn("${flag(primary)} ${pack(primary).displayName(lang)}")
                         else L.t("Kamu tinggal di mana?", "Where do you live?"),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                     )
-                    if (guess.country != null) {
+                    if (guess.country != null && !rerun) {
                         Text(L.detectedFrom(signalName(guess.source)), style = MaterialTheme.typography.bodyMedium)
                     }
                     Text(
@@ -127,7 +152,13 @@ fun OnboardingScreen(app: KalenderApp) {
                         (supported + BundledPacks.GENERIC).forEach { c ->
                             FilterChip(
                                 selected = c == primary,
-                                onClick = { primary = c; extras = extras - c; seed(c) },
+                                onClick = {
+                                    // Keep a country that was set up before when another one becomes the main one.
+                                    if (rerun && primary != c && primary == current.primaryCountry && primary != BundledPacks.GENERIC) extras = extras + primary
+                                    primary = c
+                                    extras = extras - c
+                                    seed(c)
+                                },
                                 label = { Text("${flag(c)} ${pack(c).displayName(lang)}") },
                             )
                         }
@@ -179,16 +210,22 @@ fun OnboardingScreen(app: KalenderApp) {
                 }
 
                 else -> {
-                    Text(L.syncTitle, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text(L.syncBody, style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(8.dp))
-                    Button(
-                        onClick = {
-                            permission.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(L.connect) }
-                    TextButton(onClick = { finish(sync = false) }, modifier = Modifier.fillMaxWidth()) { Text(L.skip) }
+                    if (rerun && current.deviceSync) {
+                        Text(L.t("Kalender HP sudah tersambung", "Phone calendars are connected"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text(L.t("Bisa dimatikan kapan saja di Pengaturan.", "You can switch this off any time in Settings."), style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = { finish(sync = null) }, modifier = Modifier.fillMaxWidth()) { Text(L.done) }
+                    } else {
+                        Text(L.syncTitle, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text(L.syncBody, style = MaterialTheme.typography.bodyMedium)
+                        Spacer(Modifier.height(8.dp))
+                        Button(
+                            onClick = {
+                                permission.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(L.connect) }
+                        TextButton(onClick = { finish(sync = false) }, modifier = Modifier.fillMaxWidth()) { Text(L.skip) }
+                    }
                     TextButton(onClick = { step = 1 }) { Text(L.back) }
                 }
             }

@@ -78,14 +78,7 @@ object PrayerAlarms {
         am.cancel(intent(context, null))
         if (!enabled(app)) return
         val (prayer, at) = next(engine(app), LocalDateTime.now()) ?: return
-        val ms = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        // Exact when the phone allows it; otherwise a minute or two late is acceptable.
-        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
-            runCatching { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, intent(context, prayer)) }
-                .onFailure { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, intent(context, prayer)) }
-        } else {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, intent(context, prayer))
-        }
+        Alarms.set(context, at.atZone(ZoneId.systemDefault()), intent(context, prayer))
     }
 
     fun ensureChannel(context: Context) {
@@ -102,9 +95,11 @@ object PrayerAlarms {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        ensureChannel(context)
         val engine = engine(app)
         val city = engine.ramadanCity
+        // In Ramadan the buka notification rings at the same minute; one is enough.
+        if (prayer == Prayer.MAGHRIB && RamadanAlarms.bukaRingsOn(engine.settings, LocalDate.now(ZoneId.of(city.zone)))) return
+        ensureChannel(context)
         val time = PrayerTimes.dailyForCity(LocalDate.now(ZoneId.of(city.zone)), city)?.times?.get(prayer)
         val open = PendingIntent.getActivity(
             context, 12, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_PRAYER),

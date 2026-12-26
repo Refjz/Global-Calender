@@ -1,9 +1,16 @@
 package app.kalenderglobal.ui.ramadan
 
+import android.Manifest
 import android.content.Intent
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,12 +28,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -48,6 +57,7 @@ import app.kalenderglobal.core.ramadan.FastingTimes
 import app.kalenderglobal.core.ramadan.PrayerTimes
 import app.kalenderglobal.core.ramadan.Ramadan
 import app.kalenderglobal.core.ramadan.RamadanPeriod
+import app.kalenderglobal.data.AppSettings
 import app.kalenderglobal.data.CalendarEngine
 import app.kalenderglobal.data.L
 import app.kalenderglobal.ui.flag
@@ -73,7 +83,7 @@ fun ramadanSummary(engine: CalendarEngine, today: LocalDate = LocalDate.now()): 
 }
 
 /** Imsakiyah: imsak, Subuh and Maghrib for every day of this (or the next) Ramadan, for a chosen city. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RamadanScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -83,6 +93,7 @@ fun RamadanScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit) 
     val period: RamadanPeriod? = remember(engine.settings.hijriOffset) { Ramadan.currentOrNext(today, engine.settings.hijriOffset) }
     val rows: List<FastingTimes> = remember(period, city) { period?.days.orEmpty().mapNotNull { PrayerTimes.forCity(it, city) } }
     var pickCity by remember { mutableStateOf(false) }
+    val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val dateFmt = DateTimeFormatter.ofPattern("EEE d MMM", locale)
     fun t(x: java.time.LocalTime) = formatTime(x, engine.use24h)
 
@@ -142,6 +153,35 @@ fun RamadanScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit) 
                     }
                 }
                 HorizontalDivider()
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    val s = engine.settings
+                    fun change(on: Boolean, block: (AppSettings) -> AppSettings) {
+                        if (on && Build.VERSION.SDK_INT >= 33) askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        app.settings.update(block) // the app reschedules its alarms on every settings change
+                    }
+                    SwitchLine(
+                        L.t("Notifikasi sahur", "Sahur notification"),
+                        L.t("${s.sahurMinutes} menit sebelum imsak, selama Ramadan", "${s.sahurMinutes} min before imsak, during Ramadan"),
+                        s.sahurNotify,
+                    ) { on -> change(on) { it.copy(sahurNotify = on) } }
+                    if (s.sahurNotify) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(30, 45, 60, 90).forEach { m ->
+                                FilterChip(
+                                    selected = s.sahurMinutes == m,
+                                    onClick = { app.settings.update { it.copy(sahurMinutes = m) } },
+                                    label = { Text(L.t("$m menit", "$m min")) },
+                                )
+                            }
+                        }
+                    }
+                    SwitchLine(
+                        L.t("Notifikasi buka puasa", "Iftar notification"),
+                        L.t("Tepat saat Maghrib di ${city.name}", "At Maghrib in ${city.name}"),
+                        s.bukaNotify,
+                    ) { on -> change(on) { it.copy(bukaNotify = on) } }
+                }
+                HorizontalDivider()
                 RowLine(L.t("Hari", "Day"), L.t("Tanggal", "Date"), "Imsak", L.t("Subuh", "Fajr"), "Maghrib", header = true)
             }
             items(rows, key = { it.date.toString() }) { r ->
@@ -170,6 +210,17 @@ internal fun methodName(c: City) = when (c.method) {
     app.kalenderglobal.core.ramadan.PrayerMethod.JAKIM -> "JAKIM/MUIS"
     app.kalenderglobal.core.ramadan.PrayerMethod.UMM_AL_QURA -> "Umm al-Qura"
     app.kalenderglobal.core.ramadan.PrayerMethod.MWL -> "Muslim World League"
+}
+
+@Composable
+private fun SwitchLine(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(detail, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
 }
 
 @Composable

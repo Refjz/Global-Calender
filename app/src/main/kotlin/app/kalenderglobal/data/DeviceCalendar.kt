@@ -14,6 +14,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import java.util.TimeZone
 
 data class DeviceCalendarInfo(val id: Long, val name: String, val account: String, val color: Int, val writable: Boolean)
@@ -124,7 +125,10 @@ class DeviceCalendar(private val context: Context) {
         end: LocalTime?,
         recurrence: Recurrence? = null,
         reminderMinutes: Int? = null,
+        /** Last day (inclusive) of an event over several days. */
+        endDate: LocalDate? = null,
     ): Long? {
+        val extraDays = endDate?.let { ChronoUnit.DAYS.between(date, it) }?.coerceAtLeast(0) ?: 0L
         if (!hasPermission()) return null
         val rrule = recurrence?.toRRule()
         val values = ContentValues().apply {
@@ -133,7 +137,7 @@ class DeviceCalendar(private val context: Context) {
             val durationMs: Long
             if (start == null) {
                 val ms = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-                durationMs = 24L * 3600 * 1000
+                durationMs = (extraDays + 1) * 24L * 3600 * 1000
                 put(CalendarContract.Events.DTSTART, ms)
                 put(CalendarContract.Events.ALL_DAY, 1)
                 put(CalendarContract.Events.EVENT_TIMEZONE, "UTC")
@@ -141,7 +145,7 @@ class DeviceCalendar(private val context: Context) {
             } else {
                 val zone = ZoneId.systemDefault()
                 val s = date.atTime(start).atZone(zone)
-                var e = date.atTime(end ?: start.plusHours(1)).atZone(zone)
+                var e = date.plusDays(extraDays).atTime(end ?: start.plusHours(1)).atZone(zone)
                 if (!e.isAfter(s)) e = e.plusDays(1)
                 durationMs = e.toInstant().toEpochMilli() - s.toInstant().toEpochMilli()
                 put(CalendarContract.Events.DTSTART, s.toInstant().toEpochMilli())
@@ -151,7 +155,7 @@ class DeviceCalendar(private val context: Context) {
             if (rrule != null) {
                 // Repeating events use RRULE + DURATION instead of DTEND.
                 put(CalendarContract.Events.RRULE, rrule)
-                put(CalendarContract.Events.DURATION, if (start == null) "P1D" else "PT${durationMs / 60000}M")
+                put(CalendarContract.Events.DURATION, if (start == null) "P${extraDays + 1}D" else "PT${durationMs / 60000}M")
             }
             if (reminderMinutes != null) put(CalendarContract.Events.HAS_ALARM, 1)
         }

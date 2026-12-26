@@ -21,6 +21,8 @@ import app.kalenderglobal.ui.agenda.AgendaScreen
 import app.kalenderglobal.ui.meeting.MeetingScreen
 import java.time.LocalDate
 import app.kalenderglobal.data.CalendarEngine
+import app.kalenderglobal.rating.RatingPrompt
+import app.kalenderglobal.ui.leave.LeavePlannerScreen
 import app.kalenderglobal.ui.longweekend.LongWeekendScreen
 import app.kalenderglobal.ui.prayer.PrayerScreen
 import app.kalenderglobal.ui.year.YearScreen
@@ -45,6 +47,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        RatingPrompt.appOpened(this)
+    }
+
     override fun onStop() {
         super.onStop()
         Widgets.refreshAll(this)
@@ -55,10 +62,11 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN = "open"
         const val OPEN_LONG_WEEKENDS = "long_weekends"
         const val OPEN_PRAYER = "prayer"
+        const val OPEN_RAMADAN = "ramadan"
     }
 }
 
-private enum class Screen { MONTH, SETTINGS, LONG_WEEKENDS, SHIFT, AGENDA, MEETING, RAMADAN, YEAR, PRAYER }
+private enum class Screen { MONTH, SETTINGS, LONG_WEEKENDS, SHIFT, AGENDA, MEETING, RAMADAN, YEAR, PRAYER, LEAVE, SETUP }
 
 @Composable
 private fun Root(app: KalenderApp, activity: Activity, open: String?) {
@@ -71,7 +79,7 @@ private fun Root(app: KalenderApp, activity: Activity, open: String?) {
     LaunchedEffect(settings.countries) { app.packs.refresh(settings.countries) }
 
     if (!settings.onboarded) {
-        OnboardingScreen(app)
+        OnboardingScreen(app, onDone = {})
         return
     }
     var screen by rememberSaveable {
@@ -79,6 +87,7 @@ private fun Root(app: KalenderApp, activity: Activity, open: String?) {
             when (open) {
                 MainActivity.OPEN_LONG_WEEKENDS -> Screen.LONG_WEEKENDS
                 MainActivity.OPEN_PRAYER -> Screen.PRAYER
+                MainActivity.OPEN_RAMADAN -> Screen.RAMADAN
                 else -> Screen.MONTH
             },
         )
@@ -89,7 +98,9 @@ private fun Root(app: KalenderApp, activity: Activity, open: String?) {
         if (screen != Screen.MONTH) Ads.maybeShowInterstitial(activity)
         screen = Screen.MONTH
     }
-    BackHandler(enabled = screen != Screen.MONTH) { backToMonth() }
+    BackHandler(enabled = screen != Screen.MONTH) {
+        if (screen == Screen.SETUP) screen = Screen.SETTINGS else backToMonth()
+    }
     when (screen) {
         Screen.MONTH -> MonthScreen(
             app = app,
@@ -102,11 +113,14 @@ private fun Root(app: KalenderApp, activity: Activity, open: String?) {
             onOpenRamadan = { screen = Screen.RAMADAN },
             onOpenYear = { screen = Screen.YEAR },
             onOpenPrayer = { screen = Screen.PRAYER },
+            onOpenLeave = { screen = Screen.LEAVE },
             jumpTo = jumpTo,
             onJumped = { jumpTo = null },
         )
-        Screen.SETTINGS -> SettingsScreen(app, engine) { backToMonth() }
-        Screen.LONG_WEEKENDS -> LongWeekendScreen(engine) { backToMonth() }
+        Screen.SETTINGS -> SettingsScreen(app, engine, onRunSetup = { screen = Screen.SETUP }) { backToMonth() }
+        Screen.SETUP -> OnboardingScreen(app, onDone = { screen = Screen.SETTINGS }, onCancel = { screen = Screen.SETTINGS })
+        Screen.LONG_WEEKENDS -> LongWeekendScreen(engine, onOpenLeave = { screen = Screen.LEAVE }) { backToMonth() }
+        Screen.LEAVE -> LeavePlannerScreen(app, engine) { backToMonth() }
         Screen.SHIFT -> ShiftScreen(app, engine) { backToMonth() }
         Screen.AGENDA -> AgendaScreen(app, engine, onBack = { backToMonth() }, onOpenDate = { d -> jumpTo = d; screen = Screen.MONTH })
         Screen.MEETING -> MeetingScreen(app, engine) { backToMonth() }

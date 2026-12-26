@@ -16,6 +16,8 @@ data class ParsedEvent(
     val recurrence: Recurrence? = null,
     /** Minutes before the start (or before 09:00 on all-day events) to notify. */
     val reminderMinutes: Int? = null,
+    /** Last day (inclusive) of an all-day event over several days ("cuti 24-26 des"). */
+    val endDate: LocalDate? = null,
 ) {
     val allDay: Boolean get() = start == null
 }
@@ -37,6 +39,14 @@ class NaturalLanguageParser(private val dayFirst: Boolean = true) {
             text = text.replaceRange(m.range, " ")
             return m
         }
+
+        /** Like [take], but leaves the text alone when it isn't a real date ("31 feb"), so it stays in the title. */
+        fun takeDate(regex: Regex, read: (MatchResult) -> LocalDate?): LocalDate? {
+            val m = regex.find(text) ?: return null
+            val d = read(m) ?: return null
+            text = text.replaceRange(m.range, " ")
+            return d
+        }
     }
 
     fun parse(input: String, now: LocalDateTime): ParsedEvent {
@@ -46,6 +56,9 @@ class NaturalLanguageParser(private val dayFirst: Boolean = true) {
         var periodHint: Period? = null
         var start: LocalTime? = null
         var end: LocalTime? = null
+
+        // --- Date range: "24-26 des", "28 des - 3 jan", "tgl 24-26". Before times, so "24-26" isn't read as hours.
+        val dateRange = takeDateRange(w, today)
 
         // --- Time range: "3-5pm", "jam 13.00-15.00", "from 9 to 11am"
         RANGE.findAll(w.text).firstOrNull { m ->
@@ -113,11 +126,8 @@ class NaturalLanguageParser(private val dayFirst: Boolean = true) {
         if (rec == null) w.take(EVERY_DAY_OF_MONTH)?.let { m ->
             val d = m.groupValues[1].toInt()
             rec = Recurrence(Freq.MONTHLY)
-            date = runCatching {
-                var c = today.withDayOfMonth(minOf(d, today.lengthOfMonth()))
-                if (c.isBefore(today)) c = today.plusMonths(1).let { it.withDayOfMonth(minOf(d, it.lengthOfMonth())) }
-                c
-            }.getOrNull()
+            // Start on a month that has this day, so "tiap tanggal 31" keeps the 31st.
+            date = nextDayOfMonth(today, d)
         }
         if (rec == null && w.take(EVERY_WEEK_ID) != null) rec = Recurrence(Freq.WEEKLY)
         if (rec == null) w.take(EVERY_NAMED_DAYS)?.let { m ->
@@ -144,6 +154,7 @@ class NaturalLanguageParser(private val dayFirst: Boolean = true) {
         }
 
         // --- Dates
+        if (date == null && dateRange != null) date = dateRange.first
         w.take(DAY_AFTER_TOMORROW)?.let { date = today.plusDays(2) }
         if (date == null) w.take(TONIGHT)?.let { date = today; periodHint = Period.EVENING }
         if (date == null) w.take(TODAY)?.let { date = today }
@@ -156,26 +167,19 @@ class NaturalLanguageParser(private val dayFirst: Boolean = true) {
             val n = m.groupValues[1].toLong()
             date = if (m.groupValues[2].lowercase() == "hari") today.plusDays(n) else today.plusWeeks(n)
         }
-        if (date == null) w.take(DAY_MONTH)?.let { m ->
-            date = absolute(today, m.groupValues[1].toInt(), monthOf(m.groupValues[2]), m.groupValues[3])
+        if (date == null) date = w.takeDate(DAY_MONTH) { m ->
+            absolute(today, m.groupValues[1].toInt(), monthOf(m.groupValues[2]), m.groupValues[3])
         }
-        if (date == null) w.take(MONTH_DAY)?.let { m ->
-            date = absolute(today, m.groupValues[2].toInt(), monthOf(m.groupValues[1]), m.groupValues[3])
+        if (date == null) date = w.takeDate(MONTH_DAY) { m ->
+            absolute(today, m.groupValues[2].toInt(), monthOf(m.groupValues[1]), m.groupValues[3])
         }
-        if (date == null) w.take(NUMERIC_DATE)?.let { m ->
+        if (date == null) date = w.takeDate(NUMERIC_DATE) { m ->
             val a = m.groupValues[1].toInt()
             val b = m.groupValues[2].toInt()
             val (d, mo) = if (dayFirst) a to b else b to a
-            date = absolute(today, d, mo, m.groupValues[3])
+            absolute(today, d, mo, m.groupValues[3])
         }
-        if (date == null) w.take(DAY_OF_MONTH)?.let { m ->
-            val d = (m.groups[1] ?: m.groups[2])!!.value.toInt()
-            date = runCatching {
-                var c = today.withDayOfMonth(d)
-                if (c.isBefore(today)) c = today.plusMonths(1).withDayOfMonth(d)
-                c
-            }.getOrNull()
-        }
+        if (date == null) date = w.takeDate(DAY_OF_MONTH) { m -> nextDayOfMonth(today, (m.groups[1] ?: m.groups[2])!!.value.toInt()) }
         if (date == null) {
             // "next week" / "minggu depan" may combine with a weekday.
             val nextWeek = w.take(NEXT_WEEK) != null
@@ -201,7 +205,50 @@ class NaturalLanguageParser(private val dayFirst: Boolean = true) {
         }
         if (start != null && end == null) end = start!!.plusHours(1)
 
-        return ParsedEvent(cleanTitle(w.text), date ?: today, start, end, rec, reminder)
+        var endDate = dateRange?.second?.takeIf { date == dateRange.first && rec == null }
+        if (endDate != null && start != null) {
+            // "workshop 24-26 des jam 9-12" is three mornings, not one 51-hour event.
+            rec = Recurrence(Freq.DAILY, until = endDate.toString())
+            endDate = null
+        }
+        return ParsedEvent(cleanTitle(w.text), date ?: today, start, end, rec, reminder, endDate)
+    }
+
+    /** First and last day of a written date range; the text is only used up when both dates exist. */
+    private fun takeDateRange(w: Work, today: LocalDate): Pair<LocalDate, LocalDate>? {
+        fun range(regex: Regex, read: (MatchResult) -> Pair<LocalDate, LocalDate>?): Pair<LocalDate, LocalDate>? {
+            val m = regex.find(w.text) ?: return null
+            val r = read(m)?.takeIf { (a, b) -> b.isAfter(a) } ?: return null
+            w.text = w.text.replaceRange(m.range, " ")
+            return r
+        }
+        fun sameMonth(d1: String, d2: String, month: String, year: String): Pair<LocalDate, LocalDate>? {
+            // The end decides the year, so a range that already began isn't moved to next year.
+            val end = absolute(today, d2.toInt(), monthOf(month), year) ?: return null
+            if (d1.toInt() !in 1..end.dayOfMonth) return null
+            return end.withDayOfMonth(d1.toInt()) to end
+        }
+        fun twoMonths(d1: String, m1: String, d2: String, m2: String, year: String): Pair<LocalDate, LocalDate>? {
+            val end = absolute(today, d2.toInt(), monthOf(m2), year) ?: return null
+            val start = runCatching { LocalDate.of(end.year, monthOf(m1), d1.toInt()) }.getOrNull() ?: return null
+            return (if (start.isAfter(end)) start.minusYears(1) else start) to end
+        }
+        return range(RANGE_TWO_MONTHS) { m -> m.groupValues.let { twoMonths(it[1], it[2], it[3], it[4], it[5]) } }
+            ?: range(RANGE_DAY_MONTH) { m -> m.groupValues.let { sameMonth(it[1], it[2], it[3], it[4]) } }
+            ?: range(RANGE_MONTH_DAY) { m -> m.groupValues.let { sameMonth(it[2], it[3], it[1], it[4]) } }
+            ?: range(RANGE_DAYS) { m ->
+                nextDayOfMonth(today, m.groupValues[2].toInt())
+                    ?.takeIf { m.groupValues[1].toInt() in 1..it.dayOfMonth }
+                    ?.let { it.withDayOfMonth(m.groupValues[1].toInt()) to it }
+            }
+    }
+
+    /** The next [day]th from [today] on, skipping months that don't have it; null for a day no month has. */
+    private fun nextDayOfMonth(today: LocalDate, day: Int): LocalDate? {
+        if (day !in 1..31) return null
+        return generateSequence(today.withDayOfMonth(1)) { it.plusMonths(1) }
+            .filter { day <= it.lengthOfMonth() }.map { it.withDayOfMonth(day) }
+            .first { !it.isBefore(today) }
     }
 
     private fun takePeriodAfter(w: Work, from: Int): Period? {
@@ -237,8 +284,10 @@ class NaturalLanguageParser(private val dayFirst: Boolean = true) {
             val y = yearText.toInt().let { if (it < 100) 2000 + it else it }
             LocalDate.of(y, mo, d)
         } else {
-            val c = LocalDate.of(today.year, mo, d)
-            if (c.isBefore(today)) c.plusYears(1) else c
+            // The next time this date exists (29 Feb can be years away).
+            (0..8).firstNotNullOfOrNull { k ->
+                runCatching { LocalDate.of(today.year + k, mo, d) }.getOrNull()?.takeIf { !it.isBefore(today) }
+            }
         }
     }.getOrNull()
 
@@ -281,6 +330,14 @@ class NaturalLanguageParser(private val dayFirst: Boolean = true) {
         private val DAY_MONTH = Regex("$B(\\d{1,2})\\s+($MONTHS)\\.?(?:\\s+(\\d{4}))?$E", IC)
         private val MONTH_DAY = Regex("$B($MONTHS)\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?$E", IC)
         private val NUMERIC_DATE = Regex("$B(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?$E", IC)
+        private const val TO = "\\s*(?:-|–|to|sampai|s/d|hingga)\\s*"
+        private const val TGL = "(?:(?:tgl|tanggal|tg|from|dari)\\.?\\s*)?"
+        /** Not "jam 3-5 mei": those are hours. */
+        private const val NOT_TIME = "(?<!(?:jam|pukul|pkl|pkl\\.|at)\\s{0,3})"
+        private val RANGE_TWO_MONTHS = Regex("$B$TGL(\\d{1,2})\\s+($MONTHS)\\.?$TO(\\d{1,2})\\s+($MONTHS)\\.?(?:\\s+(\\d{4}))?$E", IC)
+        private val RANGE_DAY_MONTH = Regex("$NOT_TIME$B$TGL(\\d{1,2})$TO(\\d{1,2})\\s+($MONTHS)\\.?(?:\\s+(\\d{4}))?$E", IC)
+        private val RANGE_MONTH_DAY = Regex("$B($MONTHS)\\.?\\s+(\\d{1,2})$TO(\\d{1,2})(?:,?\\s+(\\d{4}))?(?!\\s*(?:am|pm|[:.]\\d))$E", IC)
+        private val RANGE_DAYS = Regex("$B(?:tgl|tanggal|tg)\\.?\\s*(\\d{1,2})$TO(\\d{1,2})$E", IC)
         private val DAY_OF_MONTH = Regex("$B(?:(?:tgl|tanggal|tg)\\.?\\s*(\\d{1,2})|the\\s+(\\d{1,2})(?:st|nd|rd|th))$E", IC)
 
         private val WEEKDAY_EN = Regex(

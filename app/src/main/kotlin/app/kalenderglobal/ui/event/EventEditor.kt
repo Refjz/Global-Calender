@@ -69,6 +69,8 @@ data class EventDraft(
     val occurrence: LocalDate? = null,
     /** Show a countdown chip on the main screen. */
     val countdown: Boolean = false,
+    /** Last day (inclusive) when the event lasts several days. */
+    val endDate: LocalDate? = null,
 )
 
 sealed interface EditorResult {
@@ -107,6 +109,7 @@ fun EventEditor(
         )
     }
     var pickDate by remember { mutableStateOf(false) }
+    var pickEndDate by remember { mutableStateOf(false) }
     var pickStart by remember { mutableStateOf(false) }
     var pickEnd by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -120,6 +123,12 @@ fun EventEditor(
 
                 OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.fillMaxWidth()) {
                     Text("📅 " + d.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)))
+                }
+                TextButton(onClick = { pickEndDate = true }) {
+                    Text(
+                        d.endDate?.let { L.t("Sampai ", "Until ") + it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)) }
+                            ?: L.t("+ Beberapa hari", "+ Several days"),
+                    )
                 }
                 engine.holidaysOn(d.date).filter { it.isDayOff }.forEach {
                     Text("⚠️ " + it.name(lang), color = holidayColor(), style = MaterialTheme.typography.bodySmall)
@@ -269,6 +278,8 @@ fun EventEditor(
                         val r = d.recurrence
                         d = d.copy(
                             date = nd,
+                            // A multi-day event keeps its length when it moves.
+                            endDate = d.endDate?.plusDays(java.time.temporal.ChronoUnit.DAYS.between(d.date, nd)),
                             recurrence = if (r != null && r.freq == Freq.WEEKLY && r.byDays == listOf(d.date.dayOfWeek.value)) {
                                 r.copy(byDays = listOf(nd.dayOfWeek.value))
                             } else r,
@@ -280,6 +291,26 @@ fun EventEditor(
             dismissButton = { TextButton(onClick = { pickDate = false }) { Text(L.cancel) } },
         ) { DatePicker(state) }
     }
+    if (pickEndDate) {
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = (d.endDate ?: d.date).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { pickEndDate = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let {
+                        val last = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+                        d = d.copy(endDate = last.takeIf { x -> x.isAfter(d.date) })
+                    }
+                    pickEndDate = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { d = d.copy(endDate = null); pickEndDate = false }) { Text(L.t("Satu hari saja", "One day only")) }
+            },
+        ) { DatePicker(state) }
+    }
     if (pickStart || pickEnd) {
         val current = (if (pickStart) d.start else d.end) ?: LocalTime.of(9, 0)
         val state = rememberTimePickerState(current.hour, current.minute, is24Hour = engine.use24h)
@@ -289,7 +320,8 @@ fun EventEditor(
             confirmButton = {
                 TextButton(onClick = {
                     val t = LocalTime.of(state.hour, state.minute)
-                    d = if (pickStart) {
+                    d = if (pickStart && d.endDate != null) d.copy(start = t)
+                    else if (pickStart) {
                         // Keep the same length when the start moves.
                         val len = d.start?.let { s -> d.end?.let { e -> java.time.Duration.between(s, e) } }
                         d.copy(start = t, end = len?.takeIf { !it.isNegative }?.let { t.plus(it) } ?: t.plusHours(1))

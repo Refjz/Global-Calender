@@ -36,7 +36,7 @@ object Backup {
     /** Settings that only make sense on the phone they were made on. */
     private val DEVICE_ONLY = setOf("deviceSync", "targetCalendar")
 
-    fun exportJson(app: KalenderApp): String {
+    fun exportJson(app: KalenderApp, createdAt: String = LocalDateTime.now().withNano(0).toString()): String {
         val prefs = app.settings.prefs.all.filterKeys { it !in DEVICE_ONLY }.mapNotNull { (k, v) ->
             val e: JsonElement? = when (v) {
                 is Boolean -> JsonObject(mapOf("t" to JsonPrimitive("b"), "v" to JsonPrimitive(v)))
@@ -44,12 +44,12 @@ object Backup {
                 is Long -> JsonObject(mapOf("t" to JsonPrimitive("l"), "v" to JsonPrimitive(v)))
                 is Float -> JsonObject(mapOf("t" to JsonPrimitive("f"), "v" to JsonPrimitive(v)))
                 is String -> JsonObject(mapOf("t" to JsonPrimitive("s"), "v" to JsonPrimitive(v)))
-                is Set<*> -> JsonObject(mapOf("t" to JsonPrimitive("set"), "v" to JsonArray(v.map { JsonPrimitive(it.toString()) })))
+                is Set<*> -> JsonObject(mapOf("t" to JsonPrimitive("set"), "v" to JsonArray(v.map { it.toString() }.sorted().map(::JsonPrimitive))))
                 else -> null
             }
             e?.let { k to it }
-        }.toMap()
-        val file = BackupFile(createdAt = LocalDateTime.now().withNano(0).toString(), events = app.events.events.value, settings = prefs)
+        }.toMap().toSortedMap()
+        val file = BackupFile(createdAt = createdAt, events = app.events.events.value, settings = prefs)
         return json.encodeToString(BackupFile.serializer(), file)
     }
 
@@ -73,6 +73,7 @@ object Backup {
         edit.commit()
         app.settings.reload()
         app.events.upsertAll(file.events)
+        app.events.clearDamaged()
         return file.events.size
     }
 
@@ -87,13 +88,18 @@ object Backup {
                 recurrence = e.recurrence,
                 exceptions = e.exceptions.map(LocalDate::parse),
                 reminderMinutes = e.reminderMinutes,
+                endDate = e.endDate?.let(LocalDate::parse),
             )
         },
     )
 
+    /** [simplified] events had a repeat rule the app can't follow; only their first date was added. */
+    data class IcsResult(val added: Int, val simplified: Int)
+
     /** Imports events from any calendar app's .ics; re-importing the same file updates instead of duplicating. */
-    fun importIcs(app: KalenderApp, text: String): Int {
-        val events = Ics.read(text).map { e ->
+    fun importIcs(app: KalenderApp, text: String): IcsResult {
+        val read = Ics.read(text)
+        val events = read.map { e ->
             LocalEvent(
                 id = runCatching { UUID.fromString(e.uid).toString() }.getOrElse { UUID.nameUUIDFromBytes(e.uid.toByteArray()).toString() },
                 title = e.title,
@@ -103,9 +109,10 @@ object Backup {
                 recurrence = e.recurrence,
                 reminderMinutes = e.reminderMinutes,
                 exceptions = e.exceptions.map { it.toString() },
+                endDate = e.endDate?.toString(),
             )
         }
         app.events.upsertAll(events)
-        return events.size
+        return IcsResult(events.size, read.count { it.ruleDropped })
     }
 }

@@ -73,7 +73,7 @@ object YearPrint {
         val headP = paint(muted, cellH * 0.42f, bold = true, align = Paint.Align.CENTER)
         days.forEachIndexed { i, d ->
             val label = d.getDisplayName(TextStyle.NARROW_STANDALONE, loc)
-            headP.color = if (d in engine.weekend && d == DayOfWeek.SUNDAY) RED else muted
+            headP.color = if (d == engine.redWeekday) RED else muted
             c.drawText(label, x + cellW * i + cellW / 2, y + titleH + cellH * 0.7f, headP)
         }
         val first = ym.atDay(1)

@@ -43,7 +43,9 @@ import app.kalenderglobal.data.L
 import app.kalenderglobal.ui.flag
 import app.kalenderglobal.ui.onboarding.ModuleCard
 import app.kalenderglobal.billing.Premium
+import app.kalenderglobal.data.AutoBackup
 import app.kalenderglobal.data.Backup
+import app.kalenderglobal.rating.RatingPrompt
 import app.kalenderglobal.data.PackRepository
 import android.widget.Toast
 import androidx.compose.material3.Button
@@ -64,7 +66,7 @@ import java.time.format.FormatStyle
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit) {
+fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onRunSetup: () -> Unit, onBack: () -> Unit) {
     val s by app.settings.state.collectAsState()
     val lang = L.lang
     val context = LocalContext.current
@@ -78,6 +80,19 @@ fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit)
                 runCatching { context.contentResolver.openOutputStream(uri)!!.use { it.write(Backup.exportJson(app).toByteArray()) } }.isSuccess
             }
             toast(if (ok) L.t("Backup tersimpan. Simpan file ini di Drive atau kirim ke HP baru.", "Backup saved. Keep it in Drive or send it to your new phone.") else L.t("Gagal menyimpan backup.", "Couldn't save the backup."))
+        }
+    }
+    val autoBackup by app.autoBackup.state.collectAsState()
+    val pickAutoBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) { app.autoBackup.enable(uri) }
+            toast(
+                when {
+                    !ok -> L.t("Lokasi ini tidak bisa dipakai. Coba pilih Google Drive.", "This location can't be used. Try Google Drive.")
+                    app.autoBackup.state.value.onDrive -> L.t("Backup otomatis ke Google Drive aktif.", "Automatic backup to Google Drive is on.")
+                    else -> L.t("Backup otomatis aktif, tapi filenya bukan di Google Drive.", "Automatic backup is on, but the file isn't in Google Drive.")
+                },
+            )
         }
     }
     val importJson = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -98,10 +113,12 @@ fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit)
     }
     val importIcs = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
-            val n = withContext(Dispatchers.IO) {
+            val r = withContext(Dispatchers.IO) {
                 runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrNull()
             }?.let { text -> runCatching { Backup.importIcs(app, text) }.getOrNull() }
-            toast(if (n != null && n > 0) L.t("$n acara ditambahkan.", "$n events added.") else L.t("Tidak ada acara yang bisa dibaca di file ini.", "No events found in this file."))
+            toast(if (r != null && r.added > 0) L.t("${r.added} acara ditambahkan.", "${r.added} events added.") +
+                (if (r.simplified > 0) L.t(" ${r.simplified} acara punya pola ulangan yang belum didukung, jadi hanya tanggal pertamanya yang masuk.", " ${r.simplified} repeat in a way that isn't supported yet, so only their first date was added.") else "")
+            else L.t("Tidak ada acara yang bisa dibaca di file ini.", "No events found in this file."))
         }
     }
     val contactsPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -198,7 +215,7 @@ fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit)
                     )
                 }
             }
-            TextButton(onClick = { app.settings.update { it.copy(onboarded = false) } }) {
+            TextButton(onClick = onRunSetup) {
                 Text(L.t("Ulangi pengaturan awal", "Run setup again"))
             }
             HorizontalDivider()
@@ -283,6 +300,38 @@ fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit)
                 style = MaterialTheme.typography.bodySmall,
             )
             val stamp = LocalDate.now().toString()
+            Card {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    fun pick() = pickAutoBackup.launch("kalender-global-auto-backup.json")
+                    Text(L.t("Backup otomatis ke Google Drive", "Automatic backup to Google Drive"), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        when {
+                            !autoBackup.enabled -> L.t(
+                                "Pilih Google Drive sebagai lokasi file sekali saja. Setelah itu tiap perubahan tersimpan sendiri. App ini hanya bisa membuka file itu, bukan isi Drive lainnya.",
+                                "Pick Google Drive as the file's location once. After that every change is saved by itself. This app can only open that one file, nothing else in your Drive.",
+                            )
+                            autoBackup.broken -> L.t("⚠️ Backup berhenti: filenya tidak bisa ditulis lagi. Pilih lokasinya sekali lagi.", "⚠️ Backups stopped: the file can't be written any more. Pick its location again.")
+                            else -> L.t("Terakhir tersimpan: ", "Last saved: ") + Instant.ofEpochMilli(autoBackup.lastOk).atZone(ZoneId.systemDefault())
+                                .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)) +
+                                if (autoBackup.onDrive) "" else L.t(". File ini bukan di Google Drive, jadi bisa ikut hilang kalau HP rusak.", ". This file isn't in Google Drive, so it could be lost with the phone.")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!autoBackup.enabled) Button(onClick = { pick() }) { Text(L.t("Aktifkan", "Turn on")) }
+                        else {
+                            if (autoBackup.broken || !autoBackup.onDrive) Button(onClick = { pick() }) { Text(L.t("Pilih lokasi", "Pick location")) }
+                            if (!autoBackup.broken) OutlinedButton(onClick = {
+                                scope.launch {
+                                    val r = withContext(Dispatchers.IO) { app.autoBackup.run() }
+                                    toast(if (r == AutoBackup.Result.SAVED) L.t("Backup tersimpan.", "Backup saved.") else L.t("Gagal backup. Coba lagi nanti.", "Backup failed. Try again later."))
+                                }
+                            }) { Text(L.t("Backup sekarang", "Back up now")) }
+                            TextButton(onClick = { scope.launch { withContext(Dispatchers.IO) { app.autoBackup.disable() } } }) { Text(L.t("Matikan", "Turn off")) }
+                        }
+                    }
+                }
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { exportJson.launch("kalender-global-backup-$stamp.json") }) { Text(L.t("Buat backup", "Back up")) }
                 OutlinedButton(onClick = { importJson.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) {
@@ -327,6 +376,11 @@ fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit)
                 p.sources.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
                 (p.note[lang] ?: p.note["en"])?.let { Text("ℹ️ $it", style = MaterialTheme.typography.bodySmall) }
             }
+            if (activity != null) {
+                TextButton(onClick = { RatingPrompt.openStorePage(activity) }) {
+                    Text(L.t("⭐ Beri rating di Play Store", "⭐ Rate on Google Play"))
+                }
+            }
             if (activity != null && Ads.privacyOptionsRequired(activity)) {
                 TextButton(onClick = { Ads.showPrivacyOptions(activity) }) {
                     Text(L.t("Pilihan privasi iklan", "Ad privacy choices"))
@@ -334,8 +388,8 @@ fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit)
             }
             Text(
                 L.t(
-                    "Privasi: tanpa GPS, tanpa akun, semua data acara tersimpan di HP ini. Iklan dari Google AdMob.",
-                    "Privacy: no GPS, no account, all event data stays on this phone. Ads by Google AdMob.",
+                    "Privasi: tanpa GPS, tanpa akun, data acara tersimpan di HP ini (dan di file backup kalau kamu mengaktifkannya). Iklan dari Google AdMob.",
+                    "Privacy: no GPS, no account, event data stays on this phone (and in your backup file if you turn that on). Ads by Google AdMob.",
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
