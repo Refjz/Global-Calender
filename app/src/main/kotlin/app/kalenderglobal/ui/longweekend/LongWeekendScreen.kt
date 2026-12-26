@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,7 +58,7 @@ private fun shareText(year: Int, list: List<LongWeekend>, lang: String): String 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LongWeekendScreen(engine: CalendarEngine, onBack: () -> Unit) {
+fun LongWeekendScreen(engine: CalendarEngine, onOpenLeave: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val lang = L.lang
     val thisYear = LocalDate.now().year
@@ -96,6 +97,7 @@ fun LongWeekendScreen(engine: CalendarEngine, onBack: () -> Unit) {
                     listOf(thisYear, thisYear + 1).forEach { y ->
                         FilterChip(selected = y == year, onClick = { year = y }, label = { Text("$y") })
                     }
+                    AssistChip(onClick = onOpenLeave, label = { Text(L.t("🏖️ Rencanakan cuti", "🏖️ Plan my leave")) })
                 }
             }
             if (upcoming.isEmpty()) {

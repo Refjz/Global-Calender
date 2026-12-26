@@ -27,8 +27,8 @@ android {
         applicationId = "app.kalenderglobal"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.5.0"
+        versionCode = 8
+        versionName = "0.5.1"
         // Where updated Culture Packs are fetched from: the pack files on the main branch.
         // Bump a pack's "version" and merge to main to ship corrected holidays to every user.
         // Empty = bundled packs only.
@@ -76,6 +76,9 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -93,6 +96,12 @@ dependencies {
     implementation(libs.play.services.ads)
     implementation(libs.ump)
     implementation(libs.play.billing)
+    implementation(libs.play.review)
     debugImplementation(libs.compose.ui.tooling)
+    debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.junit)
+    // Android behaviour (alarms, jobs, screens) in plain unit tests, no phone needed.
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
 }

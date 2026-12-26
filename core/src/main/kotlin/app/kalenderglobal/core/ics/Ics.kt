@@ -23,6 +23,10 @@ data class IcsEvent(
     val reminderMinutes: Int? = null,
     /** Set on an edited single occurrence of a series (RECURRENCE-ID): the date it replaces. */
     val recurrenceId: LocalDate? = null,
+    /** Last day (inclusive) of an event over several days; null for one-day and overnight events. */
+    val endDate: LocalDate? = null,
+    /** The file had a repeat rule this app can't express, so only the first date was read. */
+    val ruleDropped: Boolean = false,
 )
 
 /**
@@ -50,11 +54,11 @@ object Ics {
             lines += "SUMMARY:${escape(e.title)}"
             if (e.start == null) {
                 lines += "DTSTART;VALUE=DATE:${DATE.format(e.date)}"
-                lines += "DTEND;VALUE=DATE:${DATE.format(e.date.plusDays(1))}"
+                lines += "DTEND;VALUE=DATE:${DATE.format((e.endDate ?: e.date).plusDays(1))}"
             } else {
                 lines += "DTSTART:${DATE_TIME.format(e.date.atTime(e.start))}"
                 val end = e.end ?: e.start.plusHours(1)
-                val endDate = if (end.isBefore(e.start)) e.date.plusDays(1) else e.date
+                val endDate = e.endDate ?: if (end.isBefore(e.start)) e.date.plusDays(1) else e.date
                 lines += "DTEND:${DATE_TIME.format(endDate.atTime(end))}"
             }
             val r = e.recurrence
@@ -163,12 +167,25 @@ object Ics {
         fun first(name: String) = ps.firstOrNull { it.name == name }
         val start = first("DTSTART")?.let { parseWhen(it, zone) } ?: return null
         val end = first("DTEND")?.let { parseWhen(it, zone) }
+            ?: first("DURATION")?.let { durationMinutes(it.value) }?.let { m ->
+                if (start.time == null) When(start.date.plusDays((m / 1440).toLong()), null)
+                else start.date.atTime(start.time).plusMinutes(m.toLong()).let { When(it.toLocalDate(), it.toLocalTime()) }
+            }
+        // The all-day DTEND is the day after the last one. A timed event that ends before the
+        // same time on the next day (a night shift) counts as one day.
+        val endDate = when {
+            end == null -> null
+            start.time == null -> end.date.minusDays(1).takeIf { it.isAfter(start.date) }
+            end.time == null -> null
+            end.date == start.date.plusDays(1) && !end.time.isAfter(start.time) -> null
+            else -> end.date.takeIf { it.isAfter(start.date) }
+        }
         val title = first("SUMMARY")?.value?.let(::unescape).orEmpty().ifBlank { "(no title)" }
         val uid = first("UID")?.value ?: (title + start).hashCode().toString()
         val hijri = first(HIJRI_PROP)?.value?.toIntOrNull()
         val recurrence = when {
             hijri != null -> Recurrence(Freq.YEARLY_HIJRI, interval = hijri.coerceAtLeast(1))
-            else -> first("RRULE")?.value?.let(::parseRRule)
+            else -> first("RRULE")?.value?.let(::parseRRule)?.let { simplify(it, start.date) }
         }
         val exdates = ps.filter { it.name == "EXDATE" }.flatMap { p ->
             p.value.split(',').mapNotNull { v -> parseWhen(p.copy(value = v), zone)?.date }
@@ -183,37 +200,87 @@ object Ics {
             exceptions = exdates,
             reminderMinutes = alarm,
             recurrenceId = first("RECURRENCE-ID")?.let { parseWhen(it, zone) }?.date,
+            endDate = endDate,
+            ruleDropped = recurrence == null && first("RRULE") != null,
         )
     }
 
-    /** The subset of RRULE that [Recurrence] can express; null for anything else (imported as a single event). */
+    /** "Every month on the 15th" for an event that starts on the 15th is just "every month". */
+    private fun simplify(r: Recurrence, start: LocalDate): Recurrence =
+        if (r.monthDays == listOf(start.dayOfMonth)) r.copy(monthDays = emptyList()) else r
+
+    private val DAY_CODES = listOf("MO", "TU", "WE", "TH", "FR", "SA", "SU")
+    private val KNOWN_PARTS = setOf("FREQ", "INTERVAL", "UNTIL", "COUNT", "WKST", "BYDAY", "BYSETPOS", "BYMONTHDAY", "BYMONTH")
+
+    /**
+     * The RRULEs [Recurrence] can express; null for anything else (imported as a single
+     * event), because a series on the wrong dates is worse than none.
+     */
     fun parseRRule(rule: String): Recurrence? = runCatching {
         val parts = rule.split(';').mapNotNull { kv ->
             val i = kv.indexOf('=')
-            if (i <= 0) null else kv.substring(0, i).uppercase() to kv.substring(i + 1)
+            if (i <= 0) null else kv.substring(0, i).trim().uppercase() to kv.substring(i + 1).trim().uppercase()
         }.toMap()
-        val freq = when (parts["FREQ"]?.uppercase()) {
+        if (parts.keys.any { it !in KNOWN_PARTS }) return@runCatching null
+        val freq = when (parts["FREQ"]) {
             "DAILY" -> Freq.DAILY; "WEEKLY" -> Freq.WEEKLY; "MONTHLY" -> Freq.MONTHLY; "YEARLY" -> Freq.YEARLY
             else -> return@runCatching null
         }
-        val days = parts["BYDAY"]?.split(',')?.mapNotNull { d ->
-            listOf("MO", "TU", "WE", "TH", "FR", "SA", "SU").indexOf(d.takeLast(2).uppercase()).takeIf { it >= 0 }?.plus(1)
+        fun ints(name: String) = parts[name]?.split(',')?.map { it.toInt() }.orEmpty()
+        // "2MO" -> 2 to Monday, "MO" -> null to Monday
+        val byDay = parts["BYDAY"]?.split(',')?.map { v ->
+            v.dropLast(2).takeIf { it.isNotEmpty() }?.toInt() to DAY_CODES.indexOf(v.takeLast(2)).also { require(it >= 0) } + 1
         }.orEmpty()
-        Recurrence(
+        val days = byDay.map { it.second }.distinct().sorted()
+        val setPos = ints("BYSETPOS")
+        val monthDays = ints("BYMONTHDAY")
+        val months = ints("BYMONTH")
+        val interval = parts["INTERVAL"]?.toInt()?.coerceAtLeast(1) ?: 1
+        val base = Recurrence(
             freq = freq,
-            interval = parts["INTERVAL"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1,
-            byDays = if (freq == Freq.WEEKLY) days.distinct().sorted() else emptyList(),
+            interval = interval,
             until = parts["UNTIL"]?.take(8)?.let { LocalDate.parse(it, DATE).toString() },
-            count = parts["COUNT"]?.toIntOrNull(),
+            count = parts["COUNT"]?.toInt(),
         )
+        // Which of the listed weekdays: from "2MO", or from BYSETPOS over plain ones.
+        val nth: List<Int>? = when {
+            byDay.isEmpty() -> emptyList()
+            byDay.all { it.first != null } && days.size == 1 && setPos.isEmpty() -> byDay.map { it.first!! }
+            byDay.all { it.first == null } && setPos.isNotEmpty() -> setPos
+            else -> null
+        }
+        when (freq) {
+            Freq.DAILY -> base.takeIf { byDay.isEmpty() && setPos.isEmpty() && monthDays.isEmpty() && months.isEmpty() }
+            Freq.WEEKLY -> base.copy(byDays = days).takeIf {
+                byDay.all { it.first == null } && setPos.isEmpty() && monthDays.isEmpty() && months.isEmpty() &&
+                    // Weeks here start on Monday; that only matters for "every 2 weeks on Sunday and another day".
+                    (interval == 1 || days.size < 2 || 7 !in days || parts["WKST"] in setOf(null, "MO"))
+            }
+            Freq.MONTHLY -> when {
+                months.isNotEmpty() || nth == null -> null
+                nth.isNotEmpty() -> base.copy(byDays = days, nth = nth).takeIf { monthDays.isEmpty() }
+                else -> base.copy(monthDays = monthDays).takeIf { setPos.isEmpty() }
+            }
+            else -> when {
+                nth == null || months.size > 1 -> null
+                nth.isNotEmpty() -> if (months.isEmpty() || monthDays.isNotEmpty()) null else base.copy(byDays = days, nth = nth, month = months[0])
+                // A plain yearly date: BYMONTH and BYMONTHDAY only repeat what the start already says.
+                else -> base.takeIf { setPos.isEmpty() && monthDays.size <= 1 && monthDays.none { it < 0 } }
+            }
+        }
     }.getOrNull()
 
     /** "-PT15M", "-PT1H", "-P1D", "-P1DT2H"; reminders after the start are ignored. */
     fun parseTrigger(v: String): Int? {
-        val m = Regex("""^(-)?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$""").matchEntire(v.trim()) ?: return null
-        val (neg, w, d, h, min) = m.destructured
-        val total = (w.toIntOrNull() ?: 0) * 7 * 1440 + (d.toIntOrNull() ?: 0) * 1440 + (h.toIntOrNull() ?: 0) * 60 + (min.toIntOrNull() ?: 0)
-        return if (neg.isEmpty() && total != 0) null else total
+        val total = durationMinutes(v.trim().removePrefix("-")) ?: return null
+        return if (!v.trim().startsWith("-") && total != 0) null else total
+    }
+
+    /** Minutes in an RFC 5545 duration like "P3D" or "PT1H30M". */
+    private fun durationMinutes(v: String): Int? {
+        val m = Regex("""^\+?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$""").matchEntire(v.trim()) ?: return null
+        val (w, d, h, min) = m.destructured
+        return (w.toIntOrNull() ?: 0) * 7 * 1440 + (d.toIntOrNull() ?: 0) * 1440 + (h.toIntOrNull() ?: 0) * 60 + (min.toIntOrNull() ?: 0)
     }
 
     private fun escape(s: String) = s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")

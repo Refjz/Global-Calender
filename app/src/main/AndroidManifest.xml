@@ -10,6 +10,10 @@
     <!-- Event reminders. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Event reminders, prayer times, sahur and buka on the minute. Calendar apps may use
+         USE_EXACT_ALARM (Android 13+); on Android 12 the older permission does the same. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <!-- Birthdays from contacts; only asked when the user switches the feature on. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
@@ -57,6 +61,16 @@
         <receiver
             android:name=".reminders.PrayerReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".reminders.RamadanReceiver"
+            android:exported="false" />
+
+        <!-- Rewrites the automatic backup file a few minutes after a change. -->
+        <service
+            android:name=".data.BackupJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <receiver
             android:name=".reminders.RescheduleReceiver"

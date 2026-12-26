@@ -33,6 +33,12 @@ data class AppSettings(
     val ramadanCity: String? = null,
     /** Notify at each prayer time (only when the prayer_times module is on). */
     val prayerNotify: Boolean = true,
+    /** Ramadan: wake up [sahurMinutes] before imsak, and notify at buka (Maghrib). Off until switched on. */
+    val sahurNotify: Boolean = false,
+    val sahurMinutes: Int = 45,
+    val bukaNotify: Boolean = false,
+    /** Leave days left, for the leave planner. */
+    val leaveLeft: Int = 12,
     /** Premium theme: accent colour id (see ui.theme.Accents), null = Material You / default. */
     val themeAccent: String? = null,
     /** "system", "light", "dark" or "black" (AMOLED, premium). */
@@ -76,6 +82,10 @@ class SettingsStore(context: Context) {
         birthdayReminder = prefs.getBoolean("birthdayReminder", true),
         ramadanCity = prefs.getString("ramadanCity", null),
         prayerNotify = prefs.getBoolean("prayerNotify", true),
+        sahurNotify = prefs.getBoolean("sahurNotify", false),
+        sahurMinutes = prefs.getInt("sahurMinutes", 45),
+        bukaNotify = prefs.getBoolean("bukaNotify", false),
+        leaveLeft = prefs.getInt("leaveLeft", 12),
         themeAccent = prefs.getString("themeAccent", null),
         themeMode = prefs.getString("themeMode", "system") ?: "system",
     )
@@ -104,6 +114,10 @@ class SettingsStore(context: Context) {
             .putBoolean("birthdayReminder", s.birthdayReminder)
             .putString("ramadanCity", s.ramadanCity)
             .putBoolean("prayerNotify", s.prayerNotify)
+            .putBoolean("sahurNotify", s.sahurNotify)
+            .putInt("sahurMinutes", s.sahurMinutes)
+            .putBoolean("bukaNotify", s.bukaNotify)
+            .putInt("leaveLeft", s.leaveLeft)
             .putString("themeAccent", s.themeAccent)
             .putString("themeMode", s.themeMode)
             .apply()

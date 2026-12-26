@@ -29,10 +29,9 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * Reminders for events kept on this phone. One inexact alarm is set for the
- * soonest reminder; when it fires, everything due since the last run is
- * shown and the next alarm is set. Inexact alarms need no special permission
- * and a minute or two of slack is fine for a calendar.
+ * Reminders for events kept on this phone. One alarm is set for the soonest
+ * reminder; when it fires, everything due since the last run is shown and the
+ * next alarm is set.
  * (Events saved to Google Calendar get Google's own reminders instead.)
  */
 object ReminderScheduler {
@@ -58,8 +57,7 @@ object ReminderScheduler {
         val pi = alarmIntent(context)
         am.cancel(pi)
         if (next != null) {
-            val ms = next.at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, pi)
+            Alarms.set(context, next.at.atZone(ZoneId.systemDefault()), pi)
         }
     }
 
@@ -156,6 +154,7 @@ class RescheduleReceiver : BroadcastReceiver() {
                 ensureBirthdaysLoaded(app)
                 ReminderScheduler.reschedule(context)
                 PrayerAlarms.reschedule(context)
+                RamadanAlarms.reschedule(context)
                 // Date, time zone or reboot: redraw widgets and set the next midnight refresh.
                 Widgets.refreshAll(context)
             } finally {
