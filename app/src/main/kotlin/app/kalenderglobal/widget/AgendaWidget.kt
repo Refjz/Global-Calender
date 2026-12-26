@@ -13,6 +13,7 @@ import app.kalenderglobal.R
 import app.kalenderglobal.data.L
 import app.kalenderglobal.data.UiEvent
 import app.kalenderglobal.data.expand
+import app.kalenderglobal.shared.expandShared
 import app.kalenderglobal.ui.formatTime
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -71,6 +72,7 @@ class AgendaWidget : AppWidgetProvider() {
             val end = today.plusDays(7)
             val events: List<UiEvent> = (
                 app.events.events.value.expand(today, end, engine.settings.hijriOffset) +
+                    app.shared.events.value.expandShared(today, end, engine.settings.hijriOffset) +
                     (if (engine.settings.deviceSync) app.deviceCalendar.events(today, end) else emptyList()) +
                     (if (engine.settings.birthdays) app.birthdays.events(today, end) else emptyList())
                 )

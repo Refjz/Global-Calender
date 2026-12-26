@@ -11,6 +11,8 @@ import app.kalenderglobal.data.LocalEvent
 import app.kalenderglobal.data.PackRepository
 import app.kalenderglobal.data.SettingsStore
 import app.kalenderglobal.reminders.ReminderScheduler
+import app.kalenderglobal.shared.SharedStore
+import app.kalenderglobal.shared.SharedSyncJob
 import app.kalenderglobal.reminders.PrayerAlarms
 import app.kalenderglobal.widget.Widgets
 import kotlinx.coroutines.MainScope
@@ -26,6 +28,13 @@ class KalenderApp : Application() {
     lateinit var packs: PackRepository
     lateinit var deviceCalendar: DeviceCalendar
     lateinit var birthdays: BirthdayStore
+    lateinit var shared: SharedStore
+
+    /** True while the app is on screen; background news then needs no notification. */
+    @Volatile
+    var visible = false
+
+    private val scope = MainScope()
 
     override fun onCreate() {
         super.onCreate()
@@ -34,23 +43,33 @@ class KalenderApp : Application() {
         packs = PackRepository(this)
         deviceCalendar = DeviceCalendar(this)
         birthdays = BirthdayStore(this)
+        shared = SharedStore(this)
         Premium.init(this)
         ReminderScheduler.ensureChannel(this)
         ReminderScheduler.reschedule(this)
         PrayerAlarms.reschedule(this)
-        val scope = MainScope()
         // Contacts are read again whenever the feature is switched on or off.
         scope.launch {
             settings.state.map { it.birthdays }.distinctUntilChanged().collect { birthdays.reload(it) }
         }
         // Keep the reminder alarm and widgets in step with every event, settings, pack or birthday change.
         scope.launch {
-            combine(events.events, settings.state, packs.packs, birthdays.list) { _, _, _, _ -> }.drop(1).collect {
+            combine(events.events, settings.state, packs.packs, birthdays.list, shared.events) { _, _, _, _, _ -> }.drop(1).collect {
                 ReminderScheduler.reschedule(this@KalenderApp)
                 PrayerAlarms.reschedule(this@KalenderApp)
                 Widgets.refreshAll(this@KalenderApp)
             }
         }
+        scope.launch {
+            shared.spaces.map { list -> shared.available && list.any { !it.gone } }.distinctUntilChanged()
+                .collect { SharedSyncJob.schedule(this@KalenderApp, it) }
+        }
+    }
+
+    /** Sends and fetches shared calendar changes now, or as soon as the phone is online again. */
+    fun syncShared() {
+        if (!shared.available || shared.spaces.value.isEmpty()) return
+        scope.launch { if (shared.sync().failed) SharedSyncJob.runWhenOnline(this@KalenderApp) }
     }
 
     fun engine(): CalendarEngine = CalendarEngine(
@@ -59,9 +78,9 @@ class KalenderApp : Application() {
         packs.pack(BundledPacks.GENERIC),
     )
 
-    /** Events that can ring a reminder: the user's own plus contact birthdays (day before) when switched on. */
+    /** Events that can ring a reminder: the user's own, shared ones, plus contact birthdays (day before) when switched on. */
     fun reminderEvents(): List<LocalEvent> {
         val s = settings.state.value
-        return events.events.value + if (s.birthdays && s.birthdayReminder) birthdays.reminderEvents() else emptyList()
+        return events.events.value + shared.events.value.map { it.event } + if (s.birthdays && s.birthdayReminder) birthdays.reminderEvents() else emptyList()
     }
 }
