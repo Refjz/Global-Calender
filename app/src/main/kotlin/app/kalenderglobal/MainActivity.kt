@@ -22,9 +22,12 @@ import app.kalenderglobal.ui.meeting.MeetingScreen
 import java.time.LocalDate
 import app.kalenderglobal.data.CalendarEngine
 import app.kalenderglobal.ui.longweekend.LongWeekendScreen
+import app.kalenderglobal.ui.prayer.PrayerScreen
+import app.kalenderglobal.ui.year.YearScreen
 import app.kalenderglobal.ui.month.MonthScreen
 import app.kalenderglobal.ui.onboarding.OnboardingScreen
 import app.kalenderglobal.ui.settings.SettingsScreen
+import app.kalenderglobal.billing.Premium
 import app.kalenderglobal.ui.theme.KalenderTheme
 import app.kalenderglobal.ui.ramadan.RamadanScreen
 import app.kalenderglobal.widget.Widgets
@@ -37,7 +40,8 @@ class MainActivity : ComponentActivity() {
         Ads.init(this)
         val open = intent?.getStringExtra(EXTRA_OPEN)
         setContent {
-            KalenderTheme { Root(app, this, open) }
+            val st by app.settings.state.collectAsState()
+            KalenderTheme(accent = st.themeAccent, mode = st.themeMode, premium = Premium.active) { Root(app, this, open) }
         }
     }
 
@@ -50,10 +54,11 @@ class MainActivity : ComponentActivity() {
         /** Screen to open on launch, e.g. from a widget. */
         const val EXTRA_OPEN = "open"
         const val OPEN_LONG_WEEKENDS = "long_weekends"
+        const val OPEN_PRAYER = "prayer"
     }
 }
 
-private enum class Screen { MONTH, SETTINGS, LONG_WEEKENDS, SHIFT, AGENDA, MEETING, RAMADAN }
+private enum class Screen { MONTH, SETTINGS, LONG_WEEKENDS, SHIFT, AGENDA, MEETING, RAMADAN, YEAR, PRAYER }
 
 @Composable
 private fun Root(app: KalenderApp, activity: Activity, open: String?) {
@@ -70,7 +75,13 @@ private fun Root(app: KalenderApp, activity: Activity, open: String?) {
         return
     }
     var screen by rememberSaveable {
-        mutableStateOf(if (open == MainActivity.OPEN_LONG_WEEKENDS) Screen.LONG_WEEKENDS else Screen.MONTH)
+        mutableStateOf(
+            when (open) {
+                MainActivity.OPEN_LONG_WEEKENDS -> Screen.LONG_WEEKENDS
+                MainActivity.OPEN_PRAYER -> Screen.PRAYER
+                else -> Screen.MONTH
+            },
+        )
     }
     var jumpTo by remember { mutableStateOf<LocalDate?>(null) }
     fun backToMonth() {
@@ -89,6 +100,8 @@ private fun Root(app: KalenderApp, activity: Activity, open: String?) {
             onOpenAgenda = { screen = Screen.AGENDA },
             onOpenMeeting = { screen = Screen.MEETING },
             onOpenRamadan = { screen = Screen.RAMADAN },
+            onOpenYear = { screen = Screen.YEAR },
+            onOpenPrayer = { screen = Screen.PRAYER },
             jumpTo = jumpTo,
             onJumped = { jumpTo = null },
         )
@@ -98,5 +111,7 @@ private fun Root(app: KalenderApp, activity: Activity, open: String?) {
         Screen.AGENDA -> AgendaScreen(app, engine, onBack = { backToMonth() }, onOpenDate = { d -> jumpTo = d; screen = Screen.MONTH })
         Screen.MEETING -> MeetingScreen(app, engine) { backToMonth() }
         Screen.RAMADAN -> RamadanScreen(app, engine) { backToMonth() }
+        Screen.YEAR -> YearScreen(engine) { backToMonth() }
+        Screen.PRAYER -> PrayerScreen(app, engine) { backToMonth() }
     }
 }

@@ -55,6 +55,21 @@
         "ja": "ゴールデンウィークなどの連休",
         "en": "Golden Week and other long breaks"
       }
+    },
+    {
+      "id": "rokuyo",
+      "default": false,
+      "calendar": "rokuyo",
+      "name": {
+        "ja": "六曜",
+        "id": "Rokuyō (hari baik)",
+        "en": "Rokuyō (lucky days)"
+      },
+      "description": {
+        "ja": "大安・仏滅・友引など",
+        "id": "Taian, Butsumetsu, Tomobiki, dll. dari kalender lunar lama",
+        "en": "Taian, Butsumetsu, Tomobiki… from the old lunar calendar"
+      }
     }
   ],
   "holidayRules": "jp_national",

@@ -55,6 +55,7 @@ class CalendarEngine(
     val showWeekNumbers: Boolean = settings.countries.any { settings.isOn(it, "week_numbers") }
     val paydayOn: Boolean = settings.isOn(settings.primaryCountry, "payday_countdown")
     val ramadanOn: Boolean = settings.countries.any { settings.isOn(it, "ramadan") }
+    val prayerOn: Boolean = settings.countries.any { settings.isOn(it, "prayer_times") }
 
     /** City for imsak/iftar times: the user's pick, else the main country's capital, else Jakarta. */
     val ramadanCity: City

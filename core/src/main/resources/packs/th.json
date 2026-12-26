@@ -1,0 +1,275 @@
+{
+  "country": "TH",
+  "version": "2026.12.1",
+  "minAppVersion": 7,
+  "name": {
+    "en": "Thailand",
+    "id": "Thailand",
+    "th": "ประเทศไทย"
+  },
+  "defaults": {
+    "weekStart": "sunday",
+    "clock": "24h",
+    "weekend": [
+      "sat",
+      "sun"
+    ],
+    "dateOrder": "dmy"
+  },
+  "modules": [
+    {
+      "id": "public_holidays",
+      "default": true,
+      "name": {
+        "en": "Public holidays",
+        "id": "Hari libur nasional",
+        "th": "วันหยุดราชการ"
+      }
+    },
+    {
+      "id": "long_weekend_finder",
+      "default": true,
+      "name": {
+        "en": "Long weekend finder",
+        "id": "Pencari long weekend"
+      },
+      "description": {
+        "en": "Find long weekends and bridge days",
+        "id": "Cari libur panjang dan hari kejepit"
+      }
+    },
+    {
+      "id": "buddhist_era",
+      "default": true,
+      "calendar": "buddhist",
+      "name": {
+        "en": "Buddhist Era year (B.E.)",
+        "id": "Tahun Buddha (BE)",
+        "th": "พุทธศักราช"
+      },
+      "description": {
+        "en": "Shows 2027 as B.E. 2570",
+        "id": "Tahun 2027 tampil sebagai BE 2570"
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2027-01-01",
+      "name": {
+        "en": "New Year's Day",
+        "id": "Tahun Baru",
+        "th": "วันขึ้นปีใหม่"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-02-21",
+      "name": {
+        "en": "Makha Bucha Day",
+        "id": "Makha Bucha",
+        "th": "วันมาฆบูชา"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-02-22",
+      "name": {
+        "en": "Makha Bucha Day (substitute)",
+        "id": "Makha Bucha (pengganti)",
+        "th": "ชดเชยวันมาฆบูชา"
+      },
+      "type": "substitute"
+    },
+    {
+      "date": "2027-04-06",
+      "name": {
+        "en": "Chakri Memorial Day",
+        "id": "Hari Chakri",
+        "th": "วันจักรี"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-04-13",
+      "name": {
+        "en": "Songkran",
+        "id": "Songkran",
+        "th": "วันสงกรานต์"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-04-14",
+      "name": {
+        "en": "Songkran",
+        "id": "Songkran",
+        "th": "วันสงกรานต์"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-04-15",
+      "name": {
+        "en": "Songkran",
+        "id": "Songkran",
+        "th": "วันสงกรานต์"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-01",
+      "name": {
+        "en": "National Labour Day",
+        "id": "Hari Buruh",
+        "th": "วันแรงงานแห่งชาติ"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-03",
+      "name": {
+        "en": "National Labour Day (substitute)",
+        "id": "Hari Buruh (pengganti)",
+        "th": "ชดเชยวันแรงงาน"
+      },
+      "type": "substitute"
+    },
+    {
+      "date": "2027-05-04",
+      "name": {
+        "en": "Coronation Day",
+        "id": "Hari Penobatan",
+        "th": "วันฉัตรมงคล"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-20",
+      "name": {
+        "en": "Visakha Bucha Day",
+        "id": "Waisak",
+        "th": "วันวิสาขบูชา"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-06-03",
+      "name": {
+        "en": "Queen Suthida's Birthday",
+        "id": "Ulang tahun Ratu Suthida",
+        "th": "วันเฉลิมพระชนมพรรษาสมเด็จพระราชินี"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-07-18",
+      "name": {
+        "en": "Asalha Bucha Day",
+        "id": "Asalha Bucha",
+        "th": "วันอาสาฬหบูชา"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-07-19",
+      "name": {
+        "en": "Asalha Bucha Day (substitute)",
+        "id": "Asalha Bucha (pengganti)",
+        "th": "ชดเชยวันอาสาฬหบูชา"
+      },
+      "type": "substitute"
+    },
+    {
+      "date": "2027-07-28",
+      "name": {
+        "en": "King's Birthday",
+        "id": "Ulang tahun Raja",
+        "th": "วันเฉลิมพระชนมพรรษาพระบาทสมเด็จพระเจ้าอยู่หัว"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-08-12",
+      "name": {
+        "en": "Queen Mother's Birthday / Mother's Day",
+        "id": "Ulang tahun Ibu Suri / Hari Ibu",
+        "th": "วันแม่แห่งชาติ"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-10-13",
+      "name": {
+        "en": "King Bhumibol Memorial Day",
+        "id": "Hari Peringatan Raja Bhumibol",
+        "th": "วันนวมินทรมหาราช"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-10-23",
+      "name": {
+        "en": "Chulalongkorn Day",
+        "id": "Hari Chulalongkorn",
+        "th": "วันปิยมหาราช"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-10-25",
+      "name": {
+        "en": "Chulalongkorn Day (substitute)",
+        "id": "Hari Chulalongkorn (pengganti)",
+        "th": "ชดเชยวันปิยมหาราช"
+      },
+      "type": "substitute"
+    },
+    {
+      "date": "2027-12-05",
+      "name": {
+        "en": "King Bhumibol's Birthday / Father's Day",
+        "id": "Ulang tahun Raja Bhumibol / Hari Ayah",
+        "th": "วันพ่อแห่งชาติ"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-12-06",
+      "name": {
+        "en": "Father's Day (substitute)",
+        "id": "Hari Ayah (pengganti)",
+        "th": "ชดเชยวันพ่อแห่งชาติ"
+      },
+      "type": "substitute"
+    },
+    {
+      "date": "2027-12-10",
+      "name": {
+        "en": "Constitution Day",
+        "id": "Hari Konstitusi",
+        "th": "วันรัฐธรรมนูญ"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-12-31",
+      "name": {
+        "en": "New Year's Eve",
+        "id": "Malam Tahun Baru",
+        "th": "วันสิ้นปี"
+      },
+      "type": "public"
+    }
+  ],
+  "verifiedYears": [
+    2027
+  ],
+  "sources": [
+    "Bank of Thailand: financial institutions' holidays 2027 (B.E. 2570)"
+  ],
+  "note": {
+    "en": "Extra special holidays are often announced by the Cabinet during the year; update the pack when they are.",
+    "id": "Kabinet sering menambah libur khusus di tengah tahun; pack diperbarui saat diumumkan."
+  }
+}

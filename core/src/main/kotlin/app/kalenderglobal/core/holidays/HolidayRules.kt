@@ -121,7 +121,10 @@ object UsHolidayRules : HolidayRuleSet {
         list += h(nthWeekday(year, 5, DayOfWeek.SUNDAY, 2), "Mother's Day", HolidayType.OBSERVANCE)
         list += h(nthWeekday(year, 6, DayOfWeek.SUNDAY, 3), "Father's Day", HolidayType.OBSERVANCE)
         list += h(LocalDate.of(year, 10, 31), "Halloween", HolidayType.OBSERVANCE)
-        return list.sortedBy { it.date }
+        // When 1 January falls on a Saturday it is observed on 31 December of the year before
+        // (e.g. 31 Dec 2027 for 2028). Keep every entry in the year it actually falls in.
+        list += fixed(year + 1, 1, 1, "New Year's Day").filter { it.date.year == year }
+        return list.filter { it.date.year == year }.sortedBy { it.date }
     }
 }
 

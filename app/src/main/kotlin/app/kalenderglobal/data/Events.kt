@@ -101,7 +101,7 @@ class EventStore(context: Context) {
     /** Adds or replaces events by id (backup restore, .ics import). */
     fun upsertAll(list: List<LocalEvent>) {
         val byId = list.associateBy { it.id }
-        persist(_events.value.filterNot { it.id in byId } + list)
+        persist(_events.value.filterNot { it.id in byId } + byId.values)
     }
 
     fun get(id: String): LocalEvent? = _events.value.firstOrNull { it.id == id }

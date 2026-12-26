@@ -3,7 +3,7 @@
 Aplikasi kalender Android yang menyesuaikan diri dengan budaya negara penggunanya.
 *"The calendar that knows where you're from."*
 
-Status: **v0.4.0**. Culture Pack tersedia untuk 🇮🇩 Indonesia, 🇯🇵 Jepang, 🇺🇸 Amerika Serikat, 🇩🇪 Jerman, 🇸🇦 Arab Saudi, 🇲🇾 Malaysia, 🇵🇭 Filipina, 🇮🇳 India, plus mode umum.
+Status: **v0.5.0**. Culture Pack tersedia untuk 🇮🇩 Indonesia, 🇯🇵 Jepang, 🇺🇸 Amerika Serikat, 🇩🇪 Jerman, 🇸🇦 Arab Saudi, 🇲🇾 Malaysia, 🇵🇭 Filipina, 🇮🇳 India, 🇸🇬 Singapura, 🇻🇳 Vietnam, 🇹🇭 Thailand, plus mode umum.
 
 ## Fitur yang sudah ada
 
@@ -38,6 +38,12 @@ Status: **v0.4.0**. Culture Pack tersedia untuk 🇮🇩 Indonesia, 🇯🇵 Jep
 | Countdown acara | Tiap acara di HP bisa dipasang "Hitung mundur": chip "⏳ Nikahan · 12 hari lagi" di layar utama (maks. 3). |
 | Widget long weekend | Widget kedua: "12 hari lagi" ke long weekend berikutnya, plus tips hari kejepit ("cuti 1 hari → libur 4 hari"). Ketuk untuk membuka daftar long weekend. |
 | Mode Ramadan | Modul keagamaan (tidak aktif otomatis) di pack ID, SA, MY: chip "Ramadan hari ke-12 · Imsak 04:28 · Buka 18:22", jadwal imsakiyah sebulan penuh yang bisa dibagikan. 77 kota (semua ibu kota provinsi RI + kota diaspora), pilih manual tanpa GPS. Metode Kemenag (20°, ihtiyat 2 menit), JAKIM, Umm al-Qura, MWL. |
+| Kalender setahun & cetak | Menu ⋮ → *Kalender setahun & cetak*: gambar 1080×1350 setahun penuh atau per bulan (tanggal merah merah, cuti bersama oranye) dan PDF A4 13 halaman siap cetak, semuanya dengan watermark app. |
+| Jadwal sholat | Modul keagamaan opt-in (ID, MY, SA, SG): Subuh, Terbit, Dzuhur, Ashar (Syafi'i), Maghrib, Isya untuk kota pilihan, chip "🕌 Ashar 15:29 · 1 j 20 m lagi" di layar utama, dan notifikasi tiap waktu sholat. Isya Umm al-Qura = Maghrib + 90 menit (120 saat Ramadan). |
+| Upah lembur & ekspor shift | Isi gaji per bulan di layar Shift: upah per jam (gaji/173), lembur 1,5× jam pertama lalu 2×, kerja di tanggal merah 2×/3×/4× (PP 35/2021). Rekap bulanan bisa diekspor ke PDF atau CSV (Excel/Sheets). |
+| Kalender Imlek & shio | Modul `chinese_lunar` (ID, MY, SG): tanggal 农历 di kalender dan shio + elemen tahun (2027: Kambing Api). Tabel 1940–2100 dari ICU, dicek ulang dengan new moon algoritma Meeus per zona waktu (Imlek 2027 = 6 Feb). |
+| Âm lịch & Rokuyō | Vietnam: kalender lunar UTC+7 + con giáp. Jepang: modul `rokuyo` (大安, 仏滅, 友引, …) dari kalender lunar lama UTC+9. |
+| Premium | Pembelian `remove_ads` sekarang juga membuka 7 warna tema, mode hitam AMOLED, dan widget kalender bulan (hari ini dilingkari). |
 | Laporkan tanggal salah | Tombol "Salah?" di tiap hari libur membuka laporan siap kirim. |
 
 ## Update data libur (tanpa update app)
@@ -117,9 +123,7 @@ Update pack tanpa rilis Play Store: isi `PACK_BASE_URL` di `app/build.gradle.kts
 
 ## Belum ada (berikutnya)
 
-- Rokuyō, kalender lunar China/Korea, Ibrani, Persia, Ethiopia, Panchang
-- Jadwal sholat (modul keagamaan, opt-in)
-- Ekspor rekap jam kerja shift (PDF/CSV) dan hitung gaji lembur
+- Kalender lunar Korea, Ibrani, Persia, Ethiopia, Panchang
 - Link booking untuk meeting, kalender bersama, AI time-blocking
-- Negara bagian AS, kalender lunar China/Korea, Thailand
+- Negara bagian AS, kalender lunar Korea, libur SG/VN/TH 2026 & 2028
 - Server pack & backend laporan tanggal salah

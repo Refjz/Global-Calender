@@ -3,7 +3,9 @@ package app.kalenderglobal.ui.settings
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -127,12 +129,12 @@ fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit)
             Card(Modifier.padding(bottom = 4.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (Premium.active) {
-                        Text(L.t("✓ Bebas iklan", "✓ Ad-free"), style = MaterialTheme.typography.titleMedium)
-                        Text(L.t("Makasih udah dukung Kalender Global!", "Thanks for supporting Kalender Global!"), style = MaterialTheme.typography.bodySmall)
+                        Text(L.t("⭐ Premium aktif", "⭐ Premium"), style = MaterialTheme.typography.titleMedium)
+                        Text(L.t("Bebas iklan, tema warna, dan widget kalender bulan. Makasih udah dukung Kalender Global!", "No ads, colour themes and the month widget. Thanks for supporting Kalender Global!"), style = MaterialTheme.typography.bodySmall)
                     } else {
-                        Text(L.t("Hapus iklan", "Remove ads"), style = MaterialTheme.typography.titleMedium)
+                        Text(L.t("⭐ Premium: hapus iklan", "⭐ Premium: remove ads"), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            L.t("Bayar sekali, bebas iklan selamanya di semua HP dengan akun Google yang sama.", "Pay once, no ads forever on every phone with the same Google account."),
+                            L.t("Bayar sekali: bebas iklan selamanya, 7 warna tema + mode hitam AMOLED, dan widget kalender bulan. Berlaku di semua HP dengan akun Google yang sama.", "Pay once: no ads forever, 7 colour themes + pure black mode, and the month calendar widget. Works on every phone with the same Google account."),
                             style = MaterialTheme.typography.bodySmall,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -149,6 +151,15 @@ fun SettingsScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit)
                     }
                 }
             }
+
+            Text(L.t("Tema", "Theme"), style = MaterialTheme.typography.titleMedium)
+            ThemePicker(
+                accent = s.themeAccent,
+                mode = s.themeMode,
+                premium = Premium.active,
+                onPick = { a, m -> app.settings.update { it.copy(themeAccent = a, themeMode = m) } },
+                onLocked = { toast(L.t("Tema warna khusus Premium. Beli di kartu Premium di atas.", "Colour themes are a Premium feature. Buy it in the Premium card above.")) },
+            )
 
             Text(L.countries, style = MaterialTheme.typography.titleMedium)
             s.countries.forEach { c ->
@@ -342,3 +353,41 @@ private fun Stepper(title: String, value: Int, format: (Int) -> String, onChange
         IconButton(onClick = { onChange(value + 1) }) { Icon(Icons.Default.Add, "+") }
     }
 }
+
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun ThemePicker(accent: String?, mode: String, premium: Boolean, onPick: (String?, String) -> Unit, onLocked: () -> Unit) {
+    val lock = if (premium) "" else " 🔒"
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.material3.FilterChip(
+            selected = accent == null,
+            onClick = { onPick(null, mode) },
+            label = { Text(L.t("Ikuti wallpaper", "Match wallpaper")) },
+        )
+        app.kalenderglobal.ui.theme.Accents.all.forEach { a ->
+            androidx.compose.material3.FilterChip(
+                selected = premium && accent == a.id,
+                onClick = { if (premium) onPick(a.id, mode) else onLocked() },
+                leadingIcon = {
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.size(14.dp).androidx_background(androidx.compose.ui.graphics.Color(a.light)),
+                    )
+                },
+                label = { Text(L.t(a.nameId, a.nameEn) + lock) },
+            )
+        }
+    }
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("system" to L.t("Otomatis", "System"), "light" to L.t("Terang", "Light"), "dark" to L.t("Gelap", "Dark"), "black" to L.t("Hitam AMOLED", "Pure black")).forEach { (id, label) ->
+            androidx.compose.material3.FilterChip(
+                selected = (if (premium) mode else "system") == id,
+                onClick = { if (premium || id == "system") onPick(accent, id) else onLocked() },
+                label = { Text(label + if (id != "system") lock else "") },
+            )
+        }
+    }
+}
+
+private fun Modifier.androidx_background(c: androidx.compose.ui.graphics.Color) =
+    this.then(Modifier.background(c, androidx.compose.foundation.shape.CircleShape))

@@ -67,6 +67,21 @@
         "id": "Jadwal imsak & buka puasa untuk kotamu",
         "en": "Imsak and iftar times for your city"
       }
+    },
+    {
+      "id": "prayer_times",
+      "default": false,
+      "religious": true,
+      "name": {
+        "id": "Jadwal sholat",
+        "en": "Prayer times",
+        "ar": "مواقيت الصلاة",
+        "ms": "Waktu solat"
+      },
+      "description": {
+        "id": "Subuh, Dzuhur, Ashar, Maghrib, Isya untuk kotamu, dengan notifikasi",
+        "en": "Fajr, Dhuhr, Asr, Maghrib and Isha for your city, with notifications"
+      }
     }
   ],
   "holidayRules": "sa_official",

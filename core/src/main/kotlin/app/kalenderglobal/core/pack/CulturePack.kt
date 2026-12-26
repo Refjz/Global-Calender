@@ -121,7 +121,7 @@ data class HolidayEntry(
 
 /** Packs bundled with the app (also used offline until a newer one is downloaded). */
 object BundledPacks {
-    val countries = listOf("ID", "JP", "US", "DE", "SA", "MY", "PH", "IN")
+    val countries = listOf("ID", "JP", "US", "DE", "SA", "MY", "PH", "IN", "SG", "VN", "TH")
     const val GENERIC = "XX"
 
     fun load(country: String): CulturePack? {

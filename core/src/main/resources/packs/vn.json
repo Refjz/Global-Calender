@@ -1,0 +1,205 @@
+{
+  "country": "VN",
+  "version": "2026.12.1",
+  "minAppVersion": 7,
+  "name": {
+    "en": "Vietnam",
+    "id": "Vietnam",
+    "vi": "Việt Nam"
+  },
+  "defaults": {
+    "weekStart": "monday",
+    "clock": "24h",
+    "weekend": [
+      "sat",
+      "sun"
+    ],
+    "dateOrder": "dmy"
+  },
+  "modules": [
+    {
+      "id": "public_holidays",
+      "default": true,
+      "name": {
+        "en": "Public holidays",
+        "id": "Hari libur nasional",
+        "vi": "Ngày lễ"
+      }
+    },
+    {
+      "id": "long_weekend_finder",
+      "default": true,
+      "name": {
+        "en": "Long weekend finder",
+        "id": "Pencari long weekend"
+      },
+      "description": {
+        "en": "Find long weekends and bridge days",
+        "id": "Cari libur panjang dan hari kejepit"
+      }
+    },
+    {
+      "id": "vietnamese_lunar",
+      "default": true,
+      "calendar": "vietnamese_lunar",
+      "name": {
+        "en": "Lunar calendar (Âm lịch)",
+        "id": "Kalender lunar (Âm lịch)",
+        "vi": "Âm lịch"
+      },
+      "description": {
+        "en": "Lunar date and the year's zodiac animal",
+        "id": "Tanggal lunar dan shio tahun itu",
+        "vi": "Ngày âm lịch và con giáp của năm"
+      }
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2027-01-01",
+      "name": {
+        "en": "New Year's Day",
+        "id": "Tahun Baru",
+        "vi": "Tết Dương lịch"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-02-04",
+      "name": {
+        "en": "Tết holiday",
+        "id": "Libur Tết (Imlek)",
+        "vi": "Nghỉ Tết Nguyên Đán"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-02-05",
+      "name": {
+        "en": "Tết holiday",
+        "id": "Libur Tết (Imlek)",
+        "vi": "Nghỉ Tết Nguyên Đán"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-02-06",
+      "name": {
+        "en": "Tết Nguyên Đán (Lunar New Year)",
+        "id": "Libur Tết (Imlek)",
+        "vi": "Nghỉ Tết Nguyên Đán"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-02-07",
+      "name": {
+        "en": "Tết holiday",
+        "id": "Libur Tết (Imlek)",
+        "vi": "Nghỉ Tết Nguyên Đán"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-02-08",
+      "name": {
+        "en": "Tết holiday",
+        "id": "Libur Tết (Imlek)",
+        "vi": "Nghỉ Tết Nguyên Đán"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-02-09",
+      "name": {
+        "en": "Tết holiday",
+        "id": "Libur Tết (Imlek)",
+        "vi": "Nghỉ Tết Nguyên Đán"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-02-10",
+      "name": {
+        "en": "Tết holiday",
+        "id": "Libur Tết (Imlek)",
+        "vi": "Nghỉ Tết Nguyên Đán"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-04-16",
+      "name": {
+        "en": "Hùng Kings' Commemoration Day",
+        "id": "Peringatan Raja Hùng",
+        "vi": "Giỗ Tổ Hùng Vương"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-04-30",
+      "name": {
+        "en": "Reunification Day",
+        "id": "Hari Reunifikasi",
+        "vi": "Ngày Giải phóng miền Nam"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-01",
+      "name": {
+        "en": "International Labour Day",
+        "id": "Hari Buruh",
+        "vi": "Quốc tế Lao động"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-05-03",
+      "name": {
+        "en": "Labour Day (day off in lieu)",
+        "id": "Hari Buruh (pengganti)",
+        "vi": "Nghỉ bù Quốc tế Lao động"
+      },
+      "type": "substitute"
+    },
+    {
+      "date": "2027-09-02",
+      "name": {
+        "en": "National Day",
+        "id": "Hari Nasional",
+        "vi": "Quốc khánh"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-09-03",
+      "name": {
+        "en": "National Day holiday",
+        "id": "Libur Hari Nasional",
+        "vi": "Nghỉ Quốc khánh"
+      },
+      "type": "public"
+    },
+    {
+      "date": "2027-11-24",
+      "name": {
+        "en": "Vietnamese Culture Day",
+        "id": "Hari Budaya Vietnam",
+        "vi": "Ngày Văn hóa Việt Nam"
+      },
+      "type": "public"
+    }
+  ],
+  "verifiedYears": [
+    2027
+  ],
+  "sources": [
+    "Labour Code 2019 art. 112 + 2026 amendment (Vietnamese Culture Day)",
+    "Government decision on 2027 Tết break (7 days, 4–10 Feb), VnExpress"
+  ],
+  "note": {
+    "en": "Tết dates follow the public-sector schedule; private employers may choose different days.",
+    "id": "Libur Tết mengikuti jadwal pegawai negeri; perusahaan swasta bisa memilih hari berbeda."
+  }
+}

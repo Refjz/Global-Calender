@@ -64,8 +64,11 @@ object Premium {
     }
 
     private fun saveActive(on: Boolean) {
+        val changed = active != on
         active = on
         appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("active", on).apply()
+        // The month widget is unlocked (or locked again after a refund).
+        if (changed) runCatching { app.kalenderglobal.widget.MonthWidget.refreshAll(appContext) }
     }
 
     private fun loadDetails() {

@@ -16,14 +16,46 @@ import kotlin.math.sqrt
  * [ihtiyatMinutes] the safety margin added to Subuh and Maghrib, and
  * [imsakBeforeFajr] how long before Subuh imsak (stop eating) falls.
  */
-enum class PrayerMethod(val fajrAngle: Double, val ihtiyatMinutes: Int, val imsakBeforeFajr: Int) {
+enum class PrayerMethod(
+    val fajrAngle: Double,
+    val ihtiyatMinutes: Int,
+    val imsakBeforeFajr: Int,
+    /** Isya by sun depression; null = a fixed time after Maghrib ([ishaAfterMaghrib]). */
+    val ishaAngle: Double?,
+    val ishaAfterMaghrib: Int = 0,
+) {
     /** Kementerian Agama RI. */
-    KEMENAG(20.0, 2, 10),
+    KEMENAG(20.0, 2, 10, 18.0),
     /** JAKIM Malaysia, MUIS Singapore. */
-    JAKIM(20.0, 1, 10),
-    UMM_AL_QURA(18.5, 0, 10),
+    JAKIM(20.0, 1, 10, 18.0),
+    /** Umm al-Qura: Isha 90 minutes after Maghrib (120 in Ramadan). */
+    UMM_AL_QURA(18.5, 0, 10, null, 90),
     /** Muslim World League, used where there is no national method. */
-    MWL(18.0, 0, 10),
+    MWL(18.0, 0, 10, 17.0),
+}
+
+enum class Prayer { SUBUH, TERBIT, DZUHUR, ASHAR, MAGHRIB, ISYA }
+
+/** The five daily prayers plus sunrise (terbit), which ends the Subuh window. */
+data class DailyPrayers(
+    val date: LocalDate,
+    val imsak: LocalTime,
+    val subuh: LocalTime,
+    val terbit: LocalTime,
+    val dzuhur: LocalTime,
+    val ashar: LocalTime,
+    val maghrib: LocalTime,
+    val isya: LocalTime,
+) {
+    val times: Map<Prayer, LocalTime>
+        get() = mapOf(
+            Prayer.SUBUH to subuh, Prayer.TERBIT to terbit, Prayer.DZUHUR to dzuhur,
+            Prayer.ASHAR to ashar, Prayer.MAGHRIB to maghrib, Prayer.ISYA to isya,
+        )
+
+    /** The next prayer after [now] on this day (sunrise excluded), or null after Isya. */
+    fun next(now: LocalTime): Pair<Prayer, LocalTime>? =
+        times.entries.filter { it.key != Prayer.TERBIT && it.value.isAfter(now) }.minByOrNull { it.value }?.toPair()
 }
 
 data class FastingTimes(val date: LocalDate, val imsak: LocalTime, val subuh: LocalTime, val maghrib: LocalTime)
@@ -97,6 +129,48 @@ object PrayerTimes {
             maghrib = clock(sunset, method.ihtiyatMinutes),
         )
     }
+
+    /**
+     * All prayer times for a day. Asr uses the shadow factor 1 (Syafi'i, used in
+     * Indonesia, Malaysia and Saudi Arabia). Ihtiyat is added to every prayer and
+     * taken off sunrise, as the Kemenag tables do.
+     */
+    fun dailyFor(date: LocalDate, lat: Double, lng: Double, zone: ZoneId, method: PrayerMethod, ramadan: Boolean = false): DailyPrayers? {
+        val offsetHours = zone.rules.getOffset(date.atTime(12, 0)).totalSeconds / 3600.0
+        val jd = julian(date) - lng / (15 * 24)
+        val fajr = angleTime(jd, lat, method.fajrAngle, 5.0, morning = true) ?: return null
+        val sunrise = angleTime(jd, lat, 0.833, 6.0, morning = true) ?: return null
+        val sunset = angleTime(jd, lat, 0.833, 18.0, morning = false) ?: return null
+        val noon = fix(12 - sun(jd + 0.5).second, 24.0)
+        val declNoon = sun(jd + noon / 24).first
+        // Asr: shadow = object length + noon shadow.
+        val asrAlt = deg(kotlin.math.atan(1.0 / (1.0 + kotlin.math.tan(rad(kotlin.math.abs(lat - declNoon))))))
+        val asr = angleTime(jd, lat, -asrAlt, 15.0, morning = false) ?: return null
+        fun clock(h: Double, plusMinutes: Int): LocalTime {
+            val local = h + offsetHours - lng / 15
+            val minutes = kotlin.math.ceil(fix(local, 24.0) * 60 - 1e-9).toLong() + plusMinutes
+            return LocalTime.MIDNIGHT.plusMinutes(minutes)
+        }
+        val ih = method.ihtiyatMinutes
+        val subuh = clock(fajr, ih)
+        val maghrib = clock(sunset, ih)
+        val isya = method.ishaAngle?.let { a -> angleTime(jd, lat, a, 19.5, morning = false)?.let { clock(it, ih) } }
+            ?: maghrib.plusMinutes((method.ishaAfterMaghrib + if (ramadan && method.ishaAngle == null) 30 else 0).toLong())
+        return DailyPrayers(
+            date = date,
+            imsak = subuh.minusMinutes(method.imsakBeforeFajr.toLong()),
+            subuh = subuh,
+            terbit = clock(sunrise, -ih),
+            // Dzuhur: just after the sun crosses the meridian.
+            dzuhur = clock(noon, ih.coerceAtLeast(1)),
+            ashar = clock(asr, ih),
+            maghrib = maghrib,
+            isya = isya,
+        )
+    }
+
+    fun dailyForCity(date: LocalDate, city: City, ramadan: Boolean = false): DailyPrayers? =
+        dailyFor(date, city.lat, city.lng, ZoneId.of(city.zone), city.method, ramadan)
 
     fun forCity(date: LocalDate, city: City): FastingTimes? =
         forDay(date, city.lat, city.lng, ZoneId.of(city.zone), city.method)

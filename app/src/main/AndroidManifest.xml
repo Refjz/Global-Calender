@@ -51,6 +51,14 @@
             android:exported="false" />
 
         <receiver
+            android:name=".widget.MidnightReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".reminders.PrayerReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".reminders.RescheduleReceiver"
             android:exported="false">
             <intent-filter>
@@ -83,6 +91,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/long_weekend_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.MonthWidget"
+            android:exported="false"
+            android:label="@string/month_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/month_widget_info" />
         </receiver>
     </application>
 </manifest>

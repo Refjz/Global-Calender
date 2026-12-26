@@ -11,6 +11,7 @@ import app.kalenderglobal.data.LocalEvent
 import app.kalenderglobal.data.PackRepository
 import app.kalenderglobal.data.SettingsStore
 import app.kalenderglobal.reminders.ReminderScheduler
+import app.kalenderglobal.reminders.PrayerAlarms
 import app.kalenderglobal.widget.Widgets
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.combine
@@ -36,6 +37,7 @@ class KalenderApp : Application() {
         Premium.init(this)
         ReminderScheduler.ensureChannel(this)
         ReminderScheduler.reschedule(this)
+        PrayerAlarms.reschedule(this)
         val scope = MainScope()
         // Contacts are read again whenever the feature is switched on or off.
         scope.launch {
@@ -45,6 +47,7 @@ class KalenderApp : Application() {
         scope.launch {
             combine(events.events, settings.state, packs.packs, birthdays.list) { _, _, _, _ -> }.drop(1).collect {
                 ReminderScheduler.reschedule(this@KalenderApp)
+                PrayerAlarms.reschedule(this@KalenderApp)
                 Widgets.refreshAll(this@KalenderApp)
             }
         }

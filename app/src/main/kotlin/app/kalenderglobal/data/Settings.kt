@@ -31,6 +31,12 @@ data class AppSettings(
     val birthdayReminder: Boolean = true,
     /** City for Ramadan imsak/iftar times (see core Cities); null = default for the main country. */
     val ramadanCity: String? = null,
+    /** Notify at each prayer time (only when the prayer_times module is on). */
+    val prayerNotify: Boolean = true,
+    /** Premium theme: accent colour id (see ui.theme.Accents), null = Material You / default. */
+    val themeAccent: String? = null,
+    /** "system", "light", "dark" or "black" (AMOLED, premium). */
+    val themeMode: String = "system",
 ) {
     val countries: List<String> get() = (listOf(primaryCountry) + extraCountries).distinct()
 
@@ -69,6 +75,9 @@ class SettingsStore(context: Context) {
         birthdays = prefs.getBoolean("birthdays", false),
         birthdayReminder = prefs.getBoolean("birthdayReminder", true),
         ramadanCity = prefs.getString("ramadanCity", null),
+        prayerNotify = prefs.getBoolean("prayerNotify", true),
+        themeAccent = prefs.getString("themeAccent", null),
+        themeMode = prefs.getString("themeMode", "system") ?: "system",
     )
 
     /** Re-reads everything after a backup was restored into the preferences. */
@@ -94,6 +103,9 @@ class SettingsStore(context: Context) {
             .putBoolean("birthdays", s.birthdays)
             .putBoolean("birthdayReminder", s.birthdayReminder)
             .putString("ramadanCity", s.ramadanCity)
+            .putBoolean("prayerNotify", s.prayerNotify)
+            .putString("themeAccent", s.themeAccent)
+            .putString("themeMode", s.themeMode)
             .apply()
         _state.value = s
     }
