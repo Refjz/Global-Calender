@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Public
@@ -100,6 +101,8 @@ import app.kalenderglobal.data.UiEvent
 import app.kalenderglobal.data.expand
 import app.kalenderglobal.data.localId
 import app.kalenderglobal.ads.Ads
+import app.kalenderglobal.shared.expandShared
+import app.kalenderglobal.shared.sharedRef
 import app.kalenderglobal.ui.event.EditorResult
 import app.kalenderglobal.ui.event.EventDraft
 import app.kalenderglobal.ui.event.EventEditor
@@ -121,6 +124,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
@@ -140,6 +144,7 @@ fun MonthScreen(
     onOpenRamadan: () -> Unit,
     onOpenYear: () -> Unit,
     onOpenPrayer: () -> Unit,
+    onOpenShared: () -> Unit,
     jumpTo: LocalDate? = null,
     onJumped: () -> Unit = {},
 ) {
@@ -170,6 +175,7 @@ fun MonthScreen(
     val gridEnd = gridStart.plusDays(41)
 
     val localEvents by app.events.events.collectAsState()
+    val sharedEvents by app.shared.events.collectAsState()
     var deviceEvents by remember { mutableStateOf(emptyList<UiEvent>()) }
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(gridStart, engine.settings.deviceSync, reload) {
@@ -178,9 +184,10 @@ fun MonthScreen(
         } else emptyList()
     }
     val birthdayList by app.birthdays.list.collectAsState()
-    val eventsByDate = remember(localEvents, deviceEvents, birthdayList, gridStart, engine.settings.hijriOffset, engine.settings.birthdays) {
+    val eventsByDate = remember(localEvents, sharedEvents, deviceEvents, birthdayList, gridStart, engine.settings.hijriOffset, engine.settings.birthdays) {
         val birthdays = if (engine.settings.birthdays) app.birthdays.events(gridStart, gridEnd) else emptyList()
-        (localEvents.expand(gridStart, gridEnd, engine.settings.hijriOffset) + deviceEvents + birthdays)
+        (localEvents.expand(gridStart, gridEnd, engine.settings.hijriOffset) +
+            sharedEvents.expandShared(gridStart, gridEnd, engine.settings.hijriOffset) + deviceEvents + birthdays)
             .groupBy { it.date }
             .mapValues { (_, v) -> v.sortedWith(compareBy({ it.start != null }, { it.start })) }
     }
@@ -221,6 +228,13 @@ fun MonthScreen(
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, L.t("Lainnya", "More")) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            if (app.shared.available) {
+                                DropdownMenuItem(
+                                    text = { Text(L.t("Kalender bareng", "Shared calendars")) },
+                                    leadingIcon = { Icon(Icons.Default.Group, null) },
+                                    onClick = { menu = false; onOpenShared() },
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text(L.t("Jadwal shift", "Shift schedule")) },
                                 leadingIcon = { Icon(Icons.Default.Work, null) },
@@ -319,7 +333,7 @@ fun MonthScreen(
                     onSwipe = { dir -> goTo(month.plusMonths(dir.toLong())) },
                 )
             }
-            val countdowns = localEvents.filter { it.countdown }
+            val countdowns = (localEvents + sharedEvents.map { it.event }).filter { it.countdown }
                 .mapNotNull { e -> e.nextOn(today, engine.settings.hijriOffset)?.let { e to it } }
                 .sortedBy { it.second }
                 .take(3)
@@ -439,6 +453,19 @@ fun MonthScreen(
                                 countdown = le.countdown,
                             )
                         }
+                    } else if (e.source == EventSource.SHARED) {
+                        val (spaceId, eventId, date) = e.sharedRef() ?: return@EventRow
+                        val se = app.shared.find(spaceId, eventId) ?: return@EventRow
+                        // A calendar that no longer syncs can't be edited; its screen explains why.
+                        if (se.space.gone) onOpenShared() else {
+                            val le = se.event
+                            draft = EventDraft(
+                                le.title, le.startDate,
+                                le.start?.let(LocalTime::parse), le.end?.let(LocalTime::parse),
+                                le.recurrence, le.reminderMinutes, localId = le.id, occurrence = date,
+                                countdown = le.countdown, spaceId = spaceId, zone = le.zone,
+                            )
+                        }
                     } else if (e.source == EventSource.BIRTHDAY) {
                         // Contact birthday: open the contact.
                         BirthdayStore.contactId(e)?.let { cid ->
@@ -471,13 +498,16 @@ fun MonthScreen(
             calendars = remember(engine.settings.deviceSync) {
                 if (engine.settings.deviceSync) app.deviceCalendar.calendars().filter { it.writable } else emptyList()
             },
+            spaces = app.shared.spaces.collectAsState().value.filter { app.shared.available && !it.gone },
             onDismiss = { draft = null },
             onResult = { result ->
                 when (result) {
                     is EditorResult.Save -> {
                         val x = result.draft
                         if (result.calendarId == null) {
-                            val existing = x.localId?.let { app.events.get(it) }
+                            val spaceId = result.spaceId
+                            val local = x.localId?.takeIf { d.spaceId == null }?.let { app.events.get(it) }
+                            val existing = if (d.spaceId != null) app.shared.find(d.spaceId, x.localId.orEmpty())?.event else local
                             val ev = LocalEvent(
                                 id = existing?.id ?: java.util.UUID.randomUUID().toString(),
                                 title = x.title,
@@ -488,8 +518,18 @@ fun MonthScreen(
                                 reminderMinutes = x.reminderMinutes,
                                 exceptions = existing?.exceptions.orEmpty(),
                                 countdown = x.countdown,
+                                // Members may live in other time zones; an existing shared event keeps its own.
+                                zone = if (spaceId == null || x.start == null) null else x.zone ?: ZoneId.systemDefault().id,
                             )
-                            if (existing != null) app.events.update(ev) else app.events.add(ev)
+                            when {
+                                spaceId != null -> {
+                                    app.shared.save(spaceId, ev)
+                                    if (local != null) app.events.delete(local.id) // moved into the shared calendar
+                                    app.syncShared()
+                                }
+                                local != null -> app.events.update(ev)
+                                else -> app.events.add(ev)
+                            }
                             if (x.reminderMinutes != null && Build.VERSION.SDK_INT >= 33) {
                                 notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                             }
@@ -502,8 +542,13 @@ fun MonthScreen(
                         selectedText = x.date.toString()
                         monthText = YearMonth.from(x.date).toString() // no ad right after saving
                     }
-                    EditorResult.DeleteAll -> d.localId?.let(app.events::delete)
-                    is EditorResult.DeleteOne -> d.localId?.let { app.events.skipOccurrence(it, result.date) }
+                    EditorResult.DeleteAll -> d.localId?.let { id ->
+                        if (d.spaceId != null) { app.shared.delete(d.spaceId, id); app.syncShared() } else app.events.delete(id)
+                    }
+                    is EditorResult.DeleteOne -> d.localId?.let { id ->
+                        if (d.spaceId != null) { app.shared.skipOccurrence(d.spaceId, id, result.date); app.syncShared() }
+                        else app.events.skipOccurrence(id, result.date)
+                    }
                 }
                 draft = null
                 Widgets.refreshAll(context)

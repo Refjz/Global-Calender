@@ -41,6 +41,7 @@ import app.kalenderglobal.data.CalendarEngine
 import app.kalenderglobal.data.L
 import app.kalenderglobal.data.UiEvent
 import app.kalenderglobal.data.expand
+import app.kalenderglobal.shared.expandShared
 import app.kalenderglobal.ui.flag
 import app.kalenderglobal.ui.formatTime
 import app.kalenderglobal.ui.theme.holidayColor
@@ -70,16 +71,17 @@ fun AgendaScreen(app: KalenderApp, engine: CalendarEngine, onBack: () -> Unit, o
     val to = if (searching) today.plusYears(1) else today.plusDays(90)
 
     val local by app.events.events.collectAsState()
+    val shared by app.shared.events.collectAsState()
     var device by remember { mutableStateOf(emptyList<UiEvent>()) }
     LaunchedEffect(searching, engine.settings.deviceSync) {
         device = if (engine.settings.deviceSync) withContext(Dispatchers.IO) { app.deviceCalendar.events(from, to) } else emptyList()
     }
 
     val birthdayList by app.birthdays.list.collectAsState()
-    val rows = remember(local, device, birthdayList, query, engine) {
+    val rows = remember(local, shared, device, birthdayList, query, engine) {
         val q = query.trim().lowercase()
         val birthdays = if (engine.settings.birthdays) app.birthdays.events(from, to) else emptyList()
-        val events = (local.expand(from, to, engine.settings.hijriOffset) + device + birthdays)
+        val events = (local.expand(from, to, engine.settings.hijriOffset) + shared.expandShared(from, to, engine.settings.hijriOffset) + device + birthdays)
             .filter { q.isEmpty() || it.title.lowercase().contains(q) }
             .groupBy { it.date }
         val holidays = (from.year..to.year).flatMap { engine.holidaysOfYear(it).values.flatten() }

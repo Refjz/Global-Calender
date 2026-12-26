@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kalenderglobal.core.recurrence.Freq
 import app.kalenderglobal.core.recurrence.Recurrence
+import app.kalenderglobal.core.shared.Space
 import app.kalenderglobal.data.CalendarEngine
 import app.kalenderglobal.data.DeviceCalendarInfo
 import app.kalenderglobal.data.L
@@ -50,6 +51,7 @@ import app.kalenderglobal.ui.theme.holidayColor
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -69,11 +71,15 @@ data class EventDraft(
     val occurrence: LocalDate? = null,
     /** Show a countdown chip on the main screen. */
     val countdown: Boolean = false,
+    /** Shared calendar the event is in; [localId] is then its id there. */
+    val spaceId: String? = null,
+    /** Time zone of a shared event's times; null = this phone's. */
+    val zone: String? = null,
 )
 
 sealed interface EditorResult {
-    /** calendarId null = keep on this phone. */
-    data class Save(val draft: EventDraft, val calendarId: Long?) : EditorResult
+    /** Goes to a device calendar, a shared calendar, or (both null) stays on this phone. */
+    data class Save(val draft: EventDraft, val calendarId: Long?, val spaceId: String? = null) : EditorResult
     data object DeleteAll : EditorResult
     data class DeleteOne(val date: LocalDate) : EditorResult
 }
@@ -94,6 +100,7 @@ fun EventEditor(
     initial: EventDraft,
     engine: CalendarEngine,
     calendars: List<DeviceCalendarInfo>,
+    spaces: List<Space>,
     onDismiss: () -> Unit,
     onResult: (EditorResult) -> Unit,
 ) {
@@ -106,6 +113,7 @@ fun EventEditor(
             else engine.settings.targetCalendarId?.takeIf { id -> calendars.any { it.id == id } },
         )
     }
+    var space by remember { mutableStateOf(initial.spaceId) }
     var pickDate by remember { mutableStateOf(false) }
     var pickStart by remember { mutableStateOf(false) }
     var pickEnd by remember { mutableStateOf(false) }
@@ -148,6 +156,13 @@ fun EventEditor(
                             Text(d.end?.let { formatTime(it, engine.use24h) } ?: "–")
                         }
                     }
+                }
+
+                if (start != null && initial.zone != null && initial.zone != ZoneId.systemDefault().id) {
+                    Text(
+                        "🌐 " + L.t("Tanggal dan jam di sini memakai waktu ${initial.zone}", "Date and time here are in ${initial.zone} time"),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
 
                 Text(L.t("Ulangi", "Repeat"), style = MaterialTheme.typography.labelLarge)
@@ -226,15 +241,29 @@ fun EventEditor(
                     }
                 }
 
-                if (calendars.isNotEmpty() && initial.localId == null) {
+                // A new event can go anywhere; one on this phone can still move to a shared calendar.
+                val isNew = initial.localId == null
+                if (initial.spaceId != null) {
+                    spaces.firstOrNull { it.me == initial.spaceId }?.let {
+                        Text(L.t("Kalender bareng: ", "Shared calendar: ") + it.name, style = MaterialTheme.typography.bodySmall)
+                    }
+                } else if (spaces.isNotEmpty() || (isNew && calendars.isNotEmpty())) {
                     Text(L.saveTo, style = MaterialTheme.typography.labelLarge)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { target = null }) {
-                        RadioButton(target == null, { target = null })
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { target = null; space = null }) {
+                        RadioButton(target == null && space == null, { target = null; space = null })
                         Text(L.onThisPhone)
                     }
-                    calendars.forEach { c ->
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { target = c.id }) {
-                            RadioButton(target == c.id, { target = c.id })
+                    spaces.forEach { s ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { target = null; space = s.me }) {
+                            RadioButton(space == s.me, { target = null; space = s.me })
+                            Box(Modifier.size(10.dp).background(Color(s.color), CircleShape))
+                            Spacer(Modifier.width(6.dp))
+                            Text(s.name + " · " + L.t("bareng", "shared"), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    if (isNew) calendars.forEach { c ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { target = c.id; space = null }) {
+                            RadioButton(target == c.id, { target = c.id; space = null })
                             Box(Modifier.size(10.dp).background(Color(c.color), CircleShape))
                             Spacer(Modifier.width(6.dp))
                             Text(c.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -250,7 +279,7 @@ fun EventEditor(
         confirmButton = {
             TextButton(onClick = {
                 val keepLocal = d.recurrence?.freq == Freq.YEARLY_HIJRI
-                onResult(EditorResult.Save(d.copy(title = d.title.ifBlank { L.newEvent }), if (keepLocal) null else target))
+                onResult(EditorResult.Save(d.copy(title = d.title.ifBlank { L.newEvent }), if (keepLocal) null else target, space))
             }) { Text(L.save) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(L.cancel) } },
