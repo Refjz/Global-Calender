@@ -4,6 +4,8 @@ Server hanya menyimpan data terenkripsi. Nama kalender, nama anggota, dan isi ac
 
 ## Memasang (sekali saja)
 
+Sudah dipasang di project Supabase **Kalender Global** (Singapore, paket gratis), dan alamatnya sudah ada di `gradle.properties`. Langkah ini hanya perlu diulang kalau pindah project.
+
 1. Buat project di [supabase.com](https://supabase.com/dashboard). Pilih region yang dekat dengan pengguna, misalnya Singapore.
 2. Buka **SQL Editor**, tempel seluruh isi [`migrations/20261226150000_shared_calendars.sql`](migrations/20261226150000_shared_calendars.sql), lalu klik **Run**.
 3. Buka **Settings → API Keys** dan salin **publishable key** (`sb_publishable_…`). Jangan pernah memakai secret key di app.
