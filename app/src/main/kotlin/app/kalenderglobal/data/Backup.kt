@@ -3,6 +3,7 @@ package app.kalenderglobal.data
 import app.kalenderglobal.KalenderApp
 import app.kalenderglobal.core.ics.Ics
 import app.kalenderglobal.core.ics.IcsEvent
+import app.kalenderglobal.core.shared.Space
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -28,6 +29,8 @@ data class BackupFile(
     val events: List<LocalEvent>,
     /** Raw settings preferences: key -> {"t": type, "v": value}. */
     val settings: Map<String, JsonElement> = emptyMap(),
+    /** Shared calendars, invite codes included, so the new phone is a member right away. */
+    val shared: List<Space> = emptyList(),
 )
 
 object Backup {
@@ -49,7 +52,7 @@ object Backup {
             }
             e?.let { k to it }
         }.toMap()
-        val file = BackupFile(createdAt = LocalDateTime.now().withNano(0).toString(), events = app.events.events.value, settings = prefs)
+        val file = BackupFile(createdAt = LocalDateTime.now().withNano(0).toString(), events = app.events.events.value, settings = prefs, shared = app.shared.forBackup())
         return json.encodeToString(BackupFile.serializer(), file)
     }
 
@@ -73,6 +76,8 @@ object Backup {
         edit.commit()
         app.settings.reload()
         app.events.upsertAll(file.events)
+        app.shared.restore(file.shared)
+        app.syncShared()
         return file.events.size
     }
 

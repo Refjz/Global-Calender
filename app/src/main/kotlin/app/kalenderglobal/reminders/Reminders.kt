@@ -40,13 +40,12 @@ object ReminderScheduler {
     private const val PREFS = "reminders"
     private val ALL_DAY_TIME: LocalTime = LocalTime.of(9, 0)
 
-    data class Due(val event: LocalEvent, val occurrence: LocalDate, val at: LocalDateTime)
+    data class Due(val event: LocalEvent, val occurrence: LocalDate, val at: LocalDateTime, val start: LocalTime?)
 
     fun dueTimes(events: List<LocalEvent>, from: LocalDateTime, to: LocalDateTime, hijriOffset: Int): List<Due> =
         events.filter { it.reminderMinutes != null }.flatMap { e ->
-            e.occurrences(from.toLocalDate().minusDays(1), to.toLocalDate().plusDays(e.reminderMinutes!! / 1440L + 2), hijriOffset).map { d ->
-                val start = e.start?.let(LocalTime::parse) ?: ALL_DAY_TIME
-                Due(e, d, d.atTime(start).minusMinutes(e.reminderMinutes!!.toLong()))
+            e.times(from.toLocalDate().minusDays(1), to.toLocalDate().plusDays(e.reminderMinutes!! / 1440L + 2), hijriOffset).map { o ->
+                Due(e, o.on, o.on.atTime(o.start ?: ALL_DAY_TIME).minusMinutes(e.reminderMinutes!!.toLong()), o.start)
             }
         }.filter { it.at.isAfter(from) && !it.at.isAfter(to) }.sortedBy { it.at }
 
@@ -97,10 +96,10 @@ object ReminderScheduler {
         ) return
         ensureChannel(context)
         val e = due.event
-        val text = e.start?.let { s ->
+        val text = due.start?.let { s ->
             val mins = e.reminderMinutes ?: 0
             val whenText = if (mins == 0) L.t("sekarang", "now") else L.t("dalam $mins menit", "in $mins min")
-            "${s.take(5)} · $whenText"
+            "${s.toString().take(5)} · $whenText"
         } ?: if ((e.reminderMinutes ?: 0) >= 24 * 60) L.t("Besok", "Tomorrow") else L.allDay
         val open = PendingIntent.getActivity(
             context, 1, Intent(context, MainActivity::class.java),

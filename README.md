@@ -24,7 +24,8 @@ Status: **v0.5.0**. Culture Pack tersedia untuk 🇮🇩 Indonesia, 🇯🇵 Jep
 | Gambar long weekend | Gambar 1080×1350 siap posting ke IG/WA dengan watermark app. |
 | Input bahasa natural | Indonesia + Inggris: `rapat besok jam 3`, `lunch w/ Sarah next fri 1pm`, `workshop tomorrow 2-4pm`, `futsal tiap senin jam 8 malam`, `bayar kos tiap tanggal 5`, `standup tiap hari kerja jam 9`, `rapat besok jam 10 ingatkan 1 jam sebelumnya`. |
 | Sinkron Google Calendar | Dua arah lewat kalender bawaan Android (CalendarContract), tanpa login di app. Opsional. |
-| Offline & privasi | Tanpa akun, tanpa GPS. Acara lokal tersimpan di HP. |
+| Offline & privasi | Tanpa akun, tanpa GPS. Acara lokal tersimpan di HP; hanya acara di kalender bareng yang dikirim ke server, dalam keadaan terenkripsi. |
+| Kalender bareng | Berbagi acara dengan keluarga atau pasangan lewat kode undangan, tanpa login. Tetap jalan offline, sinkron tiap menit saat app dibuka dan sekitar tiap jam di latar belakang, dengan notifikasi kalau anggota lain menambah acara. Jam mengikuti zona waktu tiap anggota. Menunya baru muncul setelah server dipasang, lihat [supabase/README.md](supabase/README.md). |
 | Kalender shift | 6 pola siap pakai (pabrik 3 shift, perawat, 4-on-4-off, Panama 2-2-3, satpam, kantor) atau pola sendiri. Shift lewat tengah malam, tukar shift per tanggal, badge shift di kalender & widget. |
 | Hitung jam kerja | Per bulan: jam kerja, lembur di atas batas mingguan (default 40 jam), jam malam 22–06, jam kerja di tanggal merah. |
 | Acara berulang | Harian, mingguan (pilih hari), bulanan (tgl 31 jatuh ke akhir bulan), tahunan, tahunan Hijriah. Hapus satu tanggal saja dari seri. Ke Google Calendar dikirim sebagai RRULE. |
@@ -73,10 +74,12 @@ core/   Kotlin murni (bisa dites tanpa Android SDK)
   meeting/    pencari jam meeting lintas zona waktu
   ics/        baca/tulis iCalendar (.ics) untuk backup & impor
   ramadan/    jadwal imsak/Subuh/Maghrib dari posisi matahari + daftar kota
+  shared/     kode undangan, enkripsi & sinkron kalender bareng
   birthday/   format tanggal ulang tahun dari kontak
   recurrence/ aturan acara berulang (termasuk Hijriah)
   detect/     tebakan negara dari sinyal perangkat
 app/    Android (Jetpack Compose, Material 3, widget)
+supabase/  SQL server kalender bareng + tesnya
 ```
 
 ## Build
@@ -124,6 +127,6 @@ Update pack tanpa rilis Play Store: isi `PACK_BASE_URL` di `app/build.gradle.kts
 ## Belum ada (berikutnya)
 
 - Kalender lunar Korea, Ibrani, Persia, Ethiopia, Panchang
-- Link booking untuk meeting, kalender bersama, AI time-blocking
+- Link booking untuk meeting, AI time-blocking
 - Negara bagian AS, kalender lunar Korea, libur SG/VN/TH 2026 & 2028
 - Server pack & backend laporan tanggal salah

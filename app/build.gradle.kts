@@ -36,6 +36,11 @@ android {
             "String", "PACK_BASE_URL",
             "\"https://raw.githubusercontent.com/refjz/global-calender/main/core/src/main/resources/packs\"",
         )
+        // Server for shared calendars (sharedUrl / sharedKey in gradle.properties).
+        // Empty = the feature stays hidden.
+        fun shared(name: String) = "\"" + providers.gradleProperty(name).getOrElse("").trim() + "\""
+        buildConfigField("String", "SHARED_URL", shared("sharedUrl"))
+        buildConfigField("String", "SHARED_KEY", shared("sharedKey"))
     }
 
     signingConfigs {

@@ -1,6 +1,7 @@
 package app.kalenderglobal.data
 
 import android.content.Context
+import app.kalenderglobal.core.shared.ZonedOccurrence
 import app.kalenderglobal.core.recurrence.Recurrence
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,6 +12,7 @@ import kotlinx.serialization.json.Json
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 import java.util.UUID
 
 /** An event kept only on this phone (works offline, no account). */
@@ -28,6 +30,8 @@ data class LocalEvent(
     val exceptions: List<String> = emptyList(),
     /** Pinned as a countdown ("12 days to the wedding") on the main screen. */
     val countdown: Boolean = false,
+    /** Time zone [start] and [end] are in (shared events); null = whatever zone the phone is in. */
+    val zone: String? = null,
 ) {
     val startDate: LocalDate get() = LocalDate.parse(date)
 
@@ -39,12 +43,29 @@ data class LocalEvent(
         return if (exceptions.isEmpty()) dates else dates.filter { it.toString() !in exceptions }
     }
 
+    /** One occurrence on this phone's clock. [date] is the event's own date, which [exceptions] refer to. */
+    data class Occurrence(val date: LocalDate, val on: LocalDate, val start: LocalTime?, val end: LocalTime?)
+
+    /** Like [occurrences], with times moved from the event's [zone] to this phone's. */
+    fun times(from: LocalDate, to: LocalDate, hijriOffset: Int = 0): List<Occurrence> {
+        val s = start?.let(LocalTime::parse)
+        val e = end?.let(LocalTime::parse)
+        val here = ZoneId.systemDefault()
+        val there = ZonedOccurrence.zoneOrDefault(zone)
+        if (s == null || there == here) return occurrences(from, to, hijriOffset).map { Occurrence(it, it, s, e) }
+        // The other side of the world can be a day ahead or behind.
+        return occurrences(from.minusDays(1), to.plusDays(1), hijriOffset).map { d ->
+            val at = ZonedOccurrence.convert(d, s, there, here)
+            Occurrence(d, at.toLocalDate(), at.toLocalTime(), e?.let { ZonedOccurrence.convert(d, it, there, here).toLocalTime() })
+        }.filter { !it.on.isBefore(from) && !it.on.isAfter(to) }
+    }
+
     /** Next date on or after [from] (within 3 years), or null when the event is over. */
     fun nextOn(from: LocalDate, hijriOffset: Int = 0): LocalDate? =
-        occurrences(from, from.plusYears(3), hijriOffset).firstOrNull()
+        times(from, from.plusYears(3), hijriOffset).firstOrNull()?.on
 }
 
-enum class EventSource { LOCAL, DEVICE, BIRTHDAY }
+enum class EventSource { LOCAL, DEVICE, BIRTHDAY, SHARED }
 
 /** What the UI shows, whatever the event came from. */
 data class UiEvent(

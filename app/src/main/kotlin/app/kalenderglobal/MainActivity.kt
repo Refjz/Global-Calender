@@ -5,6 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,6 +35,7 @@ import app.kalenderglobal.ui.settings.SettingsScreen
 import app.kalenderglobal.billing.Premium
 import app.kalenderglobal.ui.theme.KalenderTheme
 import app.kalenderglobal.ui.ramadan.RamadanScreen
+import app.kalenderglobal.ui.shared.SharedScreen
 import app.kalenderglobal.widget.Widgets
 
 class MainActivity : ComponentActivity() {
@@ -38,6 +44,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as KalenderApp
         Ads.init(this)
+        // While the app is open, shared calendars update every minute.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    app.syncShared()
+                    delay(60_000)
+                }
+            }
+        }
         val open = intent?.getStringExtra(EXTRA_OPEN)
         setContent {
             val st by app.settings.state.collectAsState()
@@ -45,8 +60,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as KalenderApp).visible = true
+    }
+
     override fun onStop() {
         super.onStop()
+        (application as KalenderApp).visible = false
         Widgets.refreshAll(this)
     }
 
@@ -58,7 +79,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { MONTH, SETTINGS, LONG_WEEKENDS, SHIFT, AGENDA, MEETING, RAMADAN, YEAR, PRAYER }
+private enum class Screen { MONTH, SETTINGS, LONG_WEEKENDS, SHIFT, AGENDA, MEETING, RAMADAN, YEAR, PRAYER, SHARED }
 
 @Composable
 private fun Root(app: KalenderApp, activity: Activity, open: String?) {
@@ -102,6 +123,7 @@ private fun Root(app: KalenderApp, activity: Activity, open: String?) {
             onOpenRamadan = { screen = Screen.RAMADAN },
             onOpenYear = { screen = Screen.YEAR },
             onOpenPrayer = { screen = Screen.PRAYER },
+            onOpenShared = { screen = Screen.SHARED },
             jumpTo = jumpTo,
             onJumped = { jumpTo = null },
         )
@@ -113,5 +135,6 @@ private fun Root(app: KalenderApp, activity: Activity, open: String?) {
         Screen.RAMADAN -> RamadanScreen(app, engine) { backToMonth() }
         Screen.YEAR -> YearScreen(engine) { backToMonth() }
         Screen.PRAYER -> PrayerScreen(app, engine) { backToMonth() }
+        Screen.SHARED -> SharedScreen(app) { backToMonth() }
     }
 }
